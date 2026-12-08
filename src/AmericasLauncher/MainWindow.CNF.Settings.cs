@@ -5,6 +5,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using AmericasLauncher.Models;
+using AmericasLauncher.Services;
 
 namespace AmericasLauncher;
 
@@ -20,10 +21,33 @@ public partial class MainWindow
     private readonly Dictionary<string, (ComboBox Box, string Section)> _cnfCombos = new();
     private bool _cnfLoading;
 
-    /// <summary>The title's data folder (data\TITLE_ID), where settings.ini and saves are. Null until the game has made it.</summary>
+    /// <summary>The title's data folder (data\TITLE_ID), where settings.ini, options.ini and saves are. Null until the game has made it.</summary>
     private string? CnfTitleFolder()
     {
-        var saves = FindSavesFolderIn(Path.Combine(CnfFolderPath, "data"));
+        var dataDir = Path.Combine(CnfFolderPath, "data");
+        try
+        {
+            if (Directory.Exists(dataDir))
+            {
+                var found = Directory.EnumerateDirectories(dataDir)
+                    .Select(d => new
+                    {
+                        Dir = d,
+                        HasIni = File.Exists(Path.Combine(d, "settings.ini")) || File.Exists(Path.Combine(d, "options.ini")),
+                        HasSaves = Directory.Exists(Path.Combine(d, "saves")) && HasFiles(Path.Combine(d, "saves")),
+                        LastWrite = Directory.GetLastWriteTimeUtc(d)
+                    })
+                    .Where(x => x.HasIni || x.HasSaves || Directory.Exists(Path.Combine(x.Dir, "saves")))
+                    .OrderByDescending(x => x.HasIni)
+                    .ThenByDescending(x => x.HasSaves)
+                    .ThenByDescending(x => x.LastWrite)
+                    .FirstOrDefault();
+                if (found != null) return found.Dir;
+            }
+        }
+        catch { /* fall back to saves lookup */ }
+
+        var saves = FindSavesFolderIn(dataDir);
         return saves == null ? null : Path.GetDirectoryName(saves);
     }
 
@@ -75,14 +99,21 @@ public partial class MainWindow
         }
 
         var file = Path.Combine(title, "settings.ini");
-        var values = ParseIniValues(File.Exists(file) ? File.ReadAllText(file) : "");
+        var doc = IniDocument.Load(file);
         _cnfLoading = true;
         try
         {
-            foreach (var s in CnfSettings.Picture.Concat(CnfSettings.Untested))
+            foreach (var s in CnfSettings.Picture)
             {
                 if (!_cnfCombos.TryGetValue(s.Key, out var entry)) continue;
-                var value = values.TryGetValue(s.Key, out var v) ? v : s.Default;
+                var value = doc.Get(CnfPictureSection, s.Key) ?? doc.Get(null, s.Key) ?? s.Default;
+                var index = entry.Box.Items.Cast<ComboBoxItem>().ToList().FindIndex(i => (string?)i.Tag == value);
+                entry.Box.SelectedIndex = index < 0 ? 0 : index;
+            }
+            foreach (var s in CnfSettings.Untested)
+            {
+                if (!_cnfCombos.TryGetValue(s.Key, out var entry)) continue;
+                var value = doc.Get(CnfUntestedSection, s.Key) ?? doc.Get(null, s.Key) ?? s.Default;
                 var index = entry.Box.Items.Cast<ComboBoxItem>().ToList().FindIndex(i => (string?)i.Tag == value);
                 entry.Box.SelectedIndex = index < 0 ? 0 : index;
             }
@@ -98,10 +129,9 @@ public partial class MainWindow
         var file = Path.Combine(title, "settings.ini");
         try
         {
-            var text = CnfSetIniValue(File.Exists(file) ? File.ReadAllText(file) : "", section, key, value);
-            var temp = file + ".new";
-            File.WriteAllText(temp, text);
-            File.Move(temp, file, overwrite: true);
+            var doc = IniDocument.Load(file);
+            doc.Set(section, key, value);
+            doc.SaveAtomic(file);
             CnfSettingsStatusText.Text = $"{key} = {value} written to settings.ini.";
         }
         catch (Exception ex)
@@ -110,20 +140,28 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>True while a larp.exe from the runner's bin folder is running. Unreadable processes count as running.</summary>
+    /// <summary>True while a larp.exe from the runner's bin folder is running.</summary>
     private static bool CnfGameRunning(string folder)
     {
-        var bin = Path.Combine(folder, "bin") + Path.DirectorySeparatorChar;
+        var bin = Path.GetFullPath(Path.Combine(folder, "bin")).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
         foreach (var process in System.Diagnostics.Process.GetProcessesByName("larp"))
         {
             try
             {
-                if (process.MainModule?.FileName is string file && file.StartsWith(bin, StringComparison.OrdinalIgnoreCase))
+                if (process.HasExited) continue;
+                if (process.MainModule?.FileName is string file &&
+                    Path.GetFullPath(file).StartsWith(bin, StringComparison.OrdinalIgnoreCase))
+                {
                     return true;
+                }
             }
-            catch (Exception)
+            catch (System.ComponentModel.Win32Exception)
             {
-                return true;
+                // Unrelated elevated/protected process or 32/64 mismatch: cannot inspect, do not assume it is ours.
+            }
+            catch (InvalidOperationException)
+            {
+                // Process exited between enumeration and MainModule check.
             }
             finally
             {
@@ -159,58 +197,13 @@ public partial class MainWindow
         });
     }
 
-    /// <summary>Key / value pairs of an ini text (comments after ; or # are dropped).</summary>
-    private static Dictionary<string, string> ParseIniValues(string text)
-    {
-        var values = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var raw in text.Split('\n'))
-        {
-            var t = raw.Trim();
-            if (t.Length == 0 || t[0] is ';' or '#' or '[') continue;
-            var eq = t.IndexOf('=');
-            if (eq <= 0) continue;
-            var value = t[(eq + 1)..].Split(';', '#')[0].Trim();
-            values[t[..eq].Trim()] = value;
-        }
-        return values;
-    }
+    private static Dictionary<string, string> ParseIniValues(string text) =>
+        IniDocument.Parse(text).GetSectionValues();
 
-    /// <summary>
-    /// The text with key = value in place of the key's line, else added at the end of its section (the section is added at
-    /// the end of the file when missing). Every other line, and every comment, stays as it is.
-    /// </summary>
     private static string CnfSetIniValue(string text, string section, string key, string value)
     {
-        var lines = text.Replace("\r\n", "\n").Split('\n').ToList();
-        var line = key + " = " + value;
-        for (var i = 0; i < lines.Count; i++)
-        {
-            var t = lines[i].Trim();
-            if (t.Length == 0 || t[0] is ';' or '#' or '[') continue;
-            var eq = t.IndexOf('=');
-            if (eq > 0 && t[..eq].Trim() == key)
-            {
-                lines[i] = line;
-                return string.Join("\n", lines);
-            }
-        }
-
-        var header = "[" + section + "]";
-        var h = lines.FindIndex(l => l.Trim() == header);
-        if (h < 0)
-        {
-            if (lines.Count > 0 && lines[^1].Length > 0) lines.Add("");
-            lines.Add(header);
-            lines.Add(line);
-        }
-        else
-        {
-            var next = h + 1;
-            while (next < lines.Count && !lines[next].Trim().StartsWith('[')) next++;
-            var at = next;
-            while (at > h + 1 && lines[at - 1].Trim().Length == 0) at--;
-            lines.Insert(at, line);
-        }
-        return string.Join("\n", lines);
+        var doc = IniDocument.Parse(text);
+        doc.Set(section, key, value);
+        return doc.ToString();
     }
 }
