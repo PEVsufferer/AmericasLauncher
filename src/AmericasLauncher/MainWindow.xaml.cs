@@ -58,7 +58,7 @@ public partial class MainWindow : Window
         CnfFolderOverride = _config.CnfFolder;
         CnfCommunityFolderOverride = _config.CnfCommunityFolder;
         CnfAmdFolderOverride = _config.CnfAmdFolder;
-        _profiles = ConfigService.LoadProfiles();
+        _profiles = ConfigService.LoadProfiles(_config.EnableUserRunnerRegistry);
         foreach (var id in CustomIds)
         {
             var customProfile = _profiles.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
@@ -103,6 +103,7 @@ public partial class MainWindow : Window
         UpdateConsoleState();
         UpdateGpuState();
         UpdateCustomDirBoxes();
+        RefreshUserCustomRunnersUi();
         EnsureLogTimer();
 
 

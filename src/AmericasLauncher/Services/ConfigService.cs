@@ -34,9 +34,9 @@ public sealed class ConfigService
         File.WriteAllText(Paths.ConfigFile, JsonSerializer.Serialize(config, Options));
     }
 
-    public static List<RunnerProfile> LoadProfiles()
+    public static List<RunnerProfile> LoadProfiles(bool includeUserRunners = true)
     {
         var path = Path.Combine(AppContext.BaseDirectory, "Data", "runners.json");
-        return JsonSerializer.Deserialize<List<RunnerProfile>>(File.ReadAllText(path)) ?? new();
+        return RunnerRegistryService.LoadProfiles(path, RunnerRegistryService.UserRunnersFilePath, includeUserRunners);
     }
 }
