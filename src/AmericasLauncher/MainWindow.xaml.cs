@@ -104,6 +104,7 @@ public partial class MainWindow : Window
         ApplyControllerNav();
         InitControllerNavigation();
         UpdateMissingPathsBanner();
+        UpdateLaunchProfileButtonState();
         UpdateCustomDirBoxes();
         RefreshUserCustomRunnersUi();
         EnsureLogTimer();
@@ -124,6 +125,7 @@ public partial class MainWindow : Window
                 _config.SelectedRunnerId = profile.Id;
                 _configService.Save(_config);
             }
+            UpdateLaunchProfileButtonState();
                     UpdateRunnerLegendAndButtons(Selected);
             UpdateLeilaButtons();
             await RefreshVersionAsync();
@@ -2750,6 +2752,7 @@ public partial class MainWindow : Window
             }
 
             var options = _launchStore.Get(profile.Id);
+            var launchProfile = _config.RunnerProfiles.GetValueOrDefault(profile.Id);
             var process = await _launcher.Launch(
                 profile, _config.GameFolder, _config.GameExe, Log,
                 onExited: () =>
@@ -2761,7 +2764,9 @@ public partial class MainWindow : Window
                 options: options,
                 consoleMode: SelectedConsoleMode,
                 gpu: SelectedGpu,
-                useRecommended: _config.UseRecommended);
+                useRecommended: _config.UseRecommended,
+                launchProfile: launchProfile,
+                syncProfileIni: _config.EnableLaunchProfileSync);
 
             // Stop was clicked just as the game process was being started: close it right away.
             if (!ReferenceEquals(_launchCts, cts))

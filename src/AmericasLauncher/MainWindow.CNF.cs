@@ -1018,6 +1018,20 @@ public partial class MainWindow
         CnfLog($"> {script}");
         try
         {
+            if (_config.EnableLaunchProfileSync)
+            {
+                var cnfProfileId = CnfActive switch
+                {
+                    CnfRunner.Community => "cnf-community",
+                    CnfRunner.Amd => "larp-amd",
+                    _ => "cnf-original"
+                };
+                if (_config.RunnerProfiles.TryGetValue(cnfProfileId, out var cnfLaunchProfile))
+                {
+                    var cnfStub = new AmericasLauncher.Models.RunnerProfile { Id = cnfProfileId, Name = cnfProfileId };
+                    RunnerProfileSyncService.ApplyBeforeLaunch(cnfStub, cnfLaunchProfile, CnfFolderPath, CnfTitleFolder(), CnfLog);
+                }
+            }
             if (CnfActive == CnfRunner.Community && CnfTitleFolder() is { } title)
                 LarpCitySettings.SelectLaunchConsole(Path.Combine(title, "menu_style.ini"), script == "series-s.cmd");
             // The script prints "exit N" when the game has closed and then waits at a pause. The pause prompt has no line
