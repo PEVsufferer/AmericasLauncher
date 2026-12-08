@@ -17,10 +17,42 @@ public partial class App : Application
         AppDomain.CurrentDomain.UnhandledException += (_, e) => ReportCrash(e.ExceptionObject as Exception);
     }
 
-    protected override void OnStartup(StartupEventArgs e)
+    protected override async void OnStartup(StartupEventArgs e)
     {
         // Started by the self-updater: wait for the old version to exit, then delete the files it left behind.
         Services.LauncherUpdateService.FinishUpdate(e.Args);
+
+        if (Services.CliLaunchService.TryParse(e.Args, out var cliReq, out var cliErr))
+        {
+            var config = new Services.ConfigService().Load();
+            if (config.EnableCliShortcuts)
+            {
+                StartupUri = null;
+                ShutdownMode = ShutdownMode.OnExplicitShutdown;
+
+                if (cliErr != null || cliReq == null)
+                {
+                    if (cliErr != null)
+                        Services.LocBox.Show(cliErr, "Americas Launcher CLI", MessageBoxButton.OK, MessageBoxImage.Error);
+                    Shutdown(2);
+                    return;
+                }
+
+                try
+                {
+                    var code = await Services.CliLaunchService.ExecuteAsync(cliReq, config, _ => { });
+                    Shutdown(code);
+                }
+                catch (Exception ex)
+                {
+                    if (!cliReq.Silent)
+                        Services.LocBox.Show(ex.Message, "Americas Launcher CLI", MessageBoxButton.OK, MessageBoxImage.Error);
+                    Shutdown(1);
+                }
+                return;
+            }
+        }
+
         base.OnStartup(e);
     }
 

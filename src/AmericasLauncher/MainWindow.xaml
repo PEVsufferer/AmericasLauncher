@@ -1067,8 +1067,17 @@
                                             Height="26"
                                             FontSize="11"
                                             Padding="6,0"
+                                            Margin="0,0,0,4"
                                             ToolTip="Configure stream_budget, wave_lanes, Ray Tracing, and console target synced to options.ini / settings.ini."
                                             Click="EditLaunchProfile_Click"/>
+                                    <Button x:Name="CreateShortcutButton"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Content="Create Shortcut"
+                                            Height="24"
+                                            FontSize="11"
+                                            Padding="6,0"
+                                            ToolTip="Create a Windows Desktop shortcut launching this runner directly via CLI."
+                                            Click="CreateRunnerShortcut_Click"/>
                                 </StackPanel>
                             </Border>
                         </Grid>

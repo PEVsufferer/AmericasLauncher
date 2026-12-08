@@ -110,6 +110,9 @@ public sealed class AppConfig
     /// <summary>Feature flag: enable PortWatch RT Off/On standardized benchmark mode.</summary>
     public bool EnablePortWatchBenchmark { get; set; } = true;
 
+    /// <summary>Feature flag: enable CLI --launch mode and Desktop shortcut creation.</summary>
+    public bool EnableCliShortcuts { get; set; } = true;
+
     /// <summary>Auto Save: runner label ("Darner" or "VIctory") -> the name of the save installed there.</summary>
     public Dictionary<string, string> AutoSaveInstalled { get; set; } = new();
 

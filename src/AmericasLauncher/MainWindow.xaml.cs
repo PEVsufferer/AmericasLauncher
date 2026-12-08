@@ -103,6 +103,7 @@ public partial class MainWindow : Window
         UpdateConsoleState();
         UpdateGpuState();
         UpdateLaunchProfileButtonState();
+        UpdateCreateShortcutButtonState();
         UpdateDiagnosticsButtonState();
         UpdatePortWatchBenchButtonState();
         UpdateCustomDirBoxes();
@@ -127,6 +128,7 @@ public partial class MainWindow : Window
             UpdateConsoleState();
             UpdateGpuState();
             UpdateLaunchProfileButtonState();
+            UpdateCreateShortcutButtonState();
             UpdatePortWatchBenchButtonState();
             UpdateRunnerLegendAndButtons(Selected);
             UpdateLeilaButtons();
