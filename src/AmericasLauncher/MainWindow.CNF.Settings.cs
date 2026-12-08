@@ -457,7 +457,7 @@ public partial class MainWindow
         }
     }
 
-    /// <summary>True while a larp.exe from the runner's bin folder is running. Unreadable processes count as running.</summary>
+    /// <summary>True while a larp.exe from the runner's bin folder is running.</summary>
     private static bool CnfGameRunning(string folder, Action<Process>? onMatch = null)
     {
         var exe = Path.GetFullPath(Path.Combine(folder, "bin", "larp.exe"));
@@ -465,14 +465,18 @@ public partial class MainWindow
         {
             try
             {
-                if (!string.Equals(process.MainModule?.FileName, exe, StringComparison.OrdinalIgnoreCase))
+                if (process.HasExited || !string.Equals(process.MainModule?.FileName, exe, StringComparison.OrdinalIgnoreCase))
                     continue;
                 onMatch?.Invoke(process);
                 return true;
             }
-            catch (Exception)
+            catch (System.ComponentModel.Win32Exception)
             {
-                return true;
+                // Unrelated elevated/protected process or 32/64 mismatch: cannot inspect, do not assume it is ours.
+            }
+            catch (InvalidOperationException)
+            {
+                // Process exited between enumeration and MainModule check.
             }
             finally
             {
