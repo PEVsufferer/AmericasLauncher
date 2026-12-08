@@ -92,6 +92,15 @@ public sealed class AppConfig
     /// <summary>Per-runner launch profile overrides (stream_budget, wave_lanes, RT, console).</summary>
     public Dictionary<string, RunnerLaunchProfile> RunnerProfiles { get; set; } = new();
 
+    /// <summary>Feature flag: isolate shader/pipeline cache per runner.</summary>
+    public bool IsolateShaderCachePerRunner { get; set; } = false;
+
+    /// <summary>Feature flag: enable Save &amp; Cache Snapshots UI.</summary>
+    public bool EnableSaveSnapshots { get; set; } = true;
+
+    /// <summary>Auto-snapshot saves before launching or switching runners.</summary>
+    public bool AutoSnapshotSavesOnSwitch { get; set; } = true;
+
     /// <summary>Auto Save: runner label ("Darner" or "VIctory") -> the name of the save installed there.</summary>
     public Dictionary<string, string> AutoSaveInstalled { get; set; } = new();
 

@@ -16,7 +16,7 @@ public sealed class LaunchService
         RunnerProfile p, string gameFolder, string gameExe, Action<string> log,
         Action? onExited = null, CancellationToken ct = default,
         RunnerLaunchOptions? options = null, string consoleMode = "x", string gpu = "amd", bool useRecommended = true,
-        RunnerLaunchProfile? launchProfile = null, bool syncProfileIni = true)
+        RunnerLaunchProfile? launchProfile = null, bool syncProfileIni = true, bool isolateShaderCache = false)
     {
         var exe = RunnerService.ExePath(p);
         if (!File.Exists(exe)) throw new FileNotFoundException($"{p.Name} is not installed yet.", exe);
@@ -62,8 +62,18 @@ public sealed class LaunchService
         var env = LaunchOptionsService.ResolveEnv(options, RunnerService.SourceDir(p), gameFolder, gameExe, log);
         if (!env.ContainsKey("VICTORY_NO_WATCHDOG"))
             env["VICTORY_NO_WATCHDOG"] = "1";
-        if (!string.IsNullOrWhiteSpace(RunnerService.CustomCacheRoot) && !env.ContainsKey("VICTORY_CACHE_DIR"))
-            env["VICTORY_CACHE_DIR"] = RunnerService.CustomCacheRoot;
+        var cacheEnvVar = string.IsNullOrWhiteSpace(p.Isolation?.CacheEnvVar) ? "VICTORY_CACHE_DIR" : p.Isolation!.CacheEnvVar;
+        if (isolateShaderCache && !env.ContainsKey(cacheEnvVar))
+        {
+            var isoCache = IsolationService.GetIsolatedCacheDir(p.Id);
+            Directory.CreateDirectory(isoCache);
+            env[cacheEnvVar] = isoCache;
+            log($"Isolated shader cache: {isoCache}");
+        }
+        else if (!string.IsNullOrWhiteSpace(RunnerService.CustomCacheRoot) && !env.ContainsKey(cacheEnvVar))
+        {
+            env[cacheEnvVar] = RunnerService.CustomCacheRoot;
+        }
         if (preset != null)
             log($"Recommended settings: {p.Name} / {(gpu == "nvidia" ? "Nvidia" : "AMD")} ({preset.Env.Count} variable(s)" +
                 (string.IsNullOrWhiteSpace(preset.Args) ? "" : $", arguments: {preset.Args}") + ")");

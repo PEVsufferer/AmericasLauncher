@@ -2740,6 +2740,7 @@ public partial class MainWindow : Window
 
         try
         {
+            await TryAutoSnapshotBeforeSwitchAsync(profile.Id);
             var options = _launchStore.Get(profile.Id);
             var launchProfile = _config.RunnerProfiles.GetValueOrDefault(profile.Id);
             var process = await _launcher.Launch(
@@ -2755,7 +2756,8 @@ public partial class MainWindow : Window
                 gpu: SelectedGpu,
                 useRecommended: _config.UseRecommended,
                 launchProfile: launchProfile,
-                syncProfileIni: _config.EnableLaunchProfileSync);
+                syncProfileIni: _config.EnableLaunchProfileSync,
+                isolateShaderCache: _config.IsolateShaderCachePerRunner);
 
             // Stop was clicked just as the game process was being started: close it right away.
             if (!ReferenceEquals(_launchCts, cts))
