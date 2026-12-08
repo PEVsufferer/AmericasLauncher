@@ -73,12 +73,11 @@ public sealed class LaunchService
             log($"Your launch options for {p.Name}: {userOptions.Env.Count} environment variable(s)" +
                 (string.IsNullOrWhiteSpace(userOptions.ExtraArgs) ? "" : $", extra arguments: {userOptions.ExtraArgs.Trim()}"));
 
-        // Start the game itself.
-        // The game's output goes straight into a log file (cmd redirects it), NOT through a pipe owned by the launcher.
-        // With a pipe, a slow reader (the launcher's UI) fills the small pipe buffer and the game's logging threads
-        // block inside victory.exe. A file never blocks the game, and the game also survives the launcher closing.
+        // Start the game directly (no cmd.exe shell wrapper, so '&', '%', parentheses and spaces in paths
+        // never trigger cmd metacharacter expansion). Stdout and stderr are drained into an unbounded async channel
+        // that writes to GameLogPath and forwards to the UI log, so slow UI rendering never blocks victory.exe.
         ct.ThrowIfCancellationRequested();
-        var args = FormatArgs(LaunchOptionsService.ComposeArgs(p.LaunchArgs, options), gameFolder, gameExe);
+        var args = ProcessLaunchHelper.FormatLaunchArguments(p.LaunchArgs, gameFolder, gameExe, options.ExtraArgs);
         var envConsole = (p.UsesConsoleEnv && consoleMode != "off")
             ? (consoleMode == "s" ? "lockhart" : "anaconda")
             : null;
@@ -93,68 +92,83 @@ public sealed class LaunchService
 
         var psi = new ProcessStartInfo
         {
-            FileName = Environment.GetEnvironmentVariable("ComSpec") ?? "cmd.exe",
-            Arguments = "/d /c \"\"%AL_EXE%\" %AL_ARGS% >>\"%AL_LOG%\" 2>&1\"",
+            FileName = exe,
+            Arguments = args,
             WorkingDirectory = workDir,
             UseShellExecute = false,
             CreateNoWindow = true,
-            RedirectStandardInput = true   // the Launch log's input box writes to the game
+            RedirectStandardInput = true,   // the Launch log's input box writes to the game
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
         };
         LaunchOptionsService.Apply(psi.Environment, env);
-        psi.Environment["AL_EXE"] = exe;
-        psi.Environment["AL_ARGS"] = args;
-        psi.Environment["AL_LOG"] = GameLogPath;
         if (envConsole != null) psi.Environment["XCL_DEVICE_TYPE"] = envConsole;
 
         var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
-        var tailDone = new CancellationTokenSource();
-        Task? tail = null;
+        var channel = System.Threading.Channels.Channel.CreateUnbounded<string>();
+        var writerTask = Task.Run(() => DrainLogChannelAsync(channel.Reader, GameLogPath, log));
+        process.OutputDataReceived += (_, e) => { if (e.Data != null) channel.Writer.TryWrite(e.Data); };
+        process.ErrorDataReceived += (_, e) => { if (e.Data != null) channel.Writer.TryWrite(e.Data); };
+
         process.Exited += (_, _) =>
         {
-            try
+            _ = Task.Run(async () =>
             {
-                tailDone.Cancel();
-                tail?.Wait(2000);
-                log($"Process exited with code {process.ExitCode}.");
-            }
-            catch { /* ignore if window already closed */ }
+                try
+                {
+                    channel.Writer.TryComplete();
+                    await Task.WhenAny(writerTask, Task.Delay(2000));
+                    log($"Process exited with code {process.ExitCode}.");
+                }
+                catch { /* ignore if window already closed */ }
 
-            try { onExited?.Invoke(); }
-            catch { /* ignore if window already closed */ }
+                try { onExited?.Invoke(); }
+                catch { /* ignore if window already closed */ }
+            });
         };
 
         if (!process.Start())
         {
+            channel.Writer.TryComplete();
             process.Dispose();
             throw new InvalidOperationException("Failed to start the process.");
         }
 
-        tail = Task.Run(() => TailAsync(GameLogPath, log, tailDone.Token));
+        process.BeginOutputReadLine();
+        process.BeginErrorReadLine();
         return process;
     }
 
     public static string GameLogPath => Path.Combine(Paths.Root, "logs", "game.log");
 
-    /// <summary>Follows the game's log file and passes new lines to <paramref name="log"/>. Drains what is left when cancelled.</summary>
-    private static async Task TailAsync(string path, Action<string> log, CancellationToken stop)
+    private static async Task DrainLogChannelAsync(
+        System.Threading.Channels.ChannelReader<string> reader,
+        string logPath,
+        Action<string> log)
     {
+        StreamWriter? writer = null;
         try
         {
-            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            using var reader = new StreamReader(fs);
-            while (true)
+            var fs = new FileStream(logPath, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+            writer = new StreamWriter(fs) { AutoFlush = true };
+        }
+        catch { /* log file convenience only */ }
+
+        try
+        {
+            await foreach (var line in reader.ReadAllAsync())
             {
-                var line = await reader.ReadLineAsync();
-                if (line != null) { log(line); continue; }
-                if (stop.IsCancellationRequested) break;
-                try { await Task.Delay(250, stop); } catch (OperationCanceledException) { }
+                if (writer != null)
+                {
+                    try { await writer.WriteLineAsync(line); } catch { /* ignore file write error */ }
+                }
+                log(line);
             }
         }
-        catch { /* the log is only a convenience; never affect the game */ }
+        catch { /* never affect the game */ }
+        finally
+        {
+            if (writer != null) await writer.DisposeAsync();
+        }
     }
-
-    private static string FormatArgs(string template, string gameFolder, string gameExe) =>
-        template
-            .Replace("{gameFolder}", gameFolder.TrimEnd('\\', '/'))
-            .Replace("{gameExe}", gameExe);
 }
