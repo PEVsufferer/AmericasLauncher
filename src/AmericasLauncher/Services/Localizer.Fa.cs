@@ -1114,5 +1114,7 @@ The mods folder inside the CNF-Larp folder. The launcher creates it if it is mis
 Additional Custom Runners ||| اجراکننده‌های سفارشی بیشتر
 Add Custom Runner... ||| افزودن اجراکنندهٔ سفارشی...
 Remove ||| حذف
+Launch Profile... ||| پروفایل اجرا...
+Configure stream_budget, wave_lanes, Ray Tracing, and console target synced to options.ini / settings.ini. ||| تنظیم stream_budget، wave_lanes، رهگیری پرتو و کنسول هدف همگام‌سازی‌شده با options.ini / settings.ini.
 """;
 }

@@ -86,6 +86,12 @@ public sealed class AppConfig
     /// <summary>Extensible per-runner install tracking (folder, release tag, git commit).</summary>
     public Dictionary<string, RunnerInstallRecord> RunnerInstalls { get; set; } = new();
 
+    /// <summary>Feature flag: sync per-runner launch profiles into options.ini / settings.ini.</summary>
+    public bool EnableLaunchProfileSync { get; set; } = true;
+
+    /// <summary>Per-runner launch profile overrides (stream_budget, wave_lanes, RT, console).</summary>
+    public Dictionary<string, RunnerLaunchProfile> RunnerProfiles { get; set; } = new();
+
     /// <summary>Auto Save: runner label ("Darner" or "VIctory") -> the name of the save installed there.</summary>
     public Dictionary<string, string> AutoSaveInstalled { get; set; } = new();
 

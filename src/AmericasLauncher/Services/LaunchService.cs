@@ -15,7 +15,8 @@ public sealed class LaunchService
     public async Task<Process> Launch(
         RunnerProfile p, string gameFolder, string gameExe, Action<string> log,
         Action? onExited = null, CancellationToken ct = default,
-        RunnerLaunchOptions? options = null, string consoleMode = "x", string gpu = "amd", bool useRecommended = true)
+        RunnerLaunchOptions? options = null, string consoleMode = "x", string gpu = "amd", bool useRecommended = true,
+        RunnerLaunchProfile? launchProfile = null, bool syncProfileIni = true)
     {
         var exe = RunnerService.ExePath(p);
         if (!File.Exists(exe)) throw new FileNotFoundException($"{p.Name} is not installed yet.", exe);
@@ -23,6 +24,11 @@ public sealed class LaunchService
         if (!File.Exists(gameExe)) throw new FileNotFoundException("Game exe not found.", gameExe);
 
         var workDir = Path.GetDirectoryName(exe)!;
+
+        if (syncProfileIni && launchProfile != null)
+        {
+            RunnerProfileSyncService.ApplyBeforeLaunch(p, launchProfile, RunnerService.SourceDir(p), null, log);
+        }
 
         // Windows 10: the runner needs the D3D12 Agility SDK (AgilityService).
         if (AgilityService.Needed)

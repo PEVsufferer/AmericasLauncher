@@ -897,6 +897,20 @@ public partial class MainWindow
         UpdateCnfState();
         DiscordRpcService.SetBuild("CNF");
         CnfLog($"> {script}");
+        if (_config.EnableLaunchProfileSync)
+        {
+            var cnfProfileId = CnfActive switch
+            {
+                CnfRunner.Community => "cnf-community",
+                CnfRunner.Amd => "larp-amd",
+                _ => "cnf-original"
+            };
+            if (_config.RunnerProfiles.TryGetValue(cnfProfileId, out var cnfLaunchProfile))
+            {
+                var cnfStub = new AmericasLauncher.Models.RunnerProfile { Id = cnfProfileId, Name = cnfProfileId };
+                RunnerProfileSyncService.ApplyBeforeLaunch(cnfStub, cnfLaunchProfile, CnfFolderPath, CnfTitleFolder(), CnfLog);
+            }
+        }
         if (CnfIsCommunity) WatchCnfGameExit(CnfFolderPath, watch.Token);
         try
         {

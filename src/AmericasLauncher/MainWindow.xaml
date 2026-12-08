@@ -1061,6 +1061,14 @@
                                                 Padding="6,0"
                                                 Click="Console_Click"/>
                                     </Grid>
+                                    <Button x:Name="LaunchProfileButton"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Content="Launch Profile..."
+                                            Height="26"
+                                            FontSize="11"
+                                            Padding="6,0"
+                                            ToolTip="Configure stream_budget, wave_lanes, Ray Tracing, and console target synced to options.ini / settings.ini."
+                                            Click="EditLaunchProfile_Click"/>
                                 </StackPanel>
                             </Border>
                         </Grid>
