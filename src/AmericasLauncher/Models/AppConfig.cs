@@ -101,6 +101,9 @@ public sealed class AppConfig
     /// <summary>Auto-snapshot saves before launching or switching runners.</summary>
     public bool AutoSnapshotSavesOnSwitch { get; set; } = true;
 
+    /// <summary>Feature flag: run pre-launch integrity &amp; health checks.</summary>
+    public bool EnablePreLaunchHealthCheck { get; set; } = true;
+
     /// <summary>Auto Save: runner label ("Darner" or "VIctory") -> the name of the save installed there.</summary>
     public Dictionary<string, string> AutoSaveInstalled { get; set; } = new();
 

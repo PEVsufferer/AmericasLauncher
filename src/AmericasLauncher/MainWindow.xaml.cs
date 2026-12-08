@@ -953,6 +953,14 @@ public partial class MainWindow : Window
     {
         if (!NvidiaInstalled || _nvidiaRunning) return;
         var exe = NvidiaExe;
+        if (!RunPreLaunchHealthCheck(new PreLaunchContext(
+                "nvidia", "Darner", exe, Path.GetDirectoryName(exe),
+                _config.GameFolder, _config.GameExe, DarnerCacheDir,
+                RequiredGameFiles: ["game_scarlett_master.exe"],
+                AdvisoryGameFiles: ["ttdb_graphics.ttpf"])))
+        {
+            return;
+        }
         var cts = new CancellationTokenSource();
         _nvidiaCts = cts;
         _nvidiaRunning = true;
@@ -2731,6 +2739,24 @@ public partial class MainWindow : Window
 
         // Tell the player what changed before the game starts; Cancel keeps the game from starting.
         if (!ConfirmBeforeLaunch()) return;
+
+        var cacheDir = _config.IsolateShaderCachePerRunner
+            ? IsolationService.GetIsolatedCacheDir(profile.Id)
+            : RunnerService.PipelineCacheDir;
+        if (!RunPreLaunchHealthCheck(new PreLaunchContext(
+                profile.Id, profile.Name, RunnerService.ExePath(profile), RunnerService.SourceDir(profile),
+                _config.GameFolder, _config.GameExe, cacheDir,
+                RequiredGameFiles: profile.HealthChecks?.RequiredGameFiles.Count > 0
+                    ? profile.HealthChecks.RequiredGameFiles
+                    : ["game_scarlett_master.exe"],
+                AdvisoryGameFiles: profile.HealthChecks?.AdvisoryGameFiles.Count > 0
+                    ? profile.HealthChecks.AdvisoryGameFiles
+                    : ["ttdb_graphics.ttpf", "MicrosoftGame.config"],
+                RequiredRunnerFiles: profile.HealthChecks?.RequiredRunnerFiles,
+                CheckWindows10Agility: true)))
+        {
+            return;
+        }
 
         var cts = new CancellationTokenSource();
         _launchCts = cts;

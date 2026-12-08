@@ -1,0 +1,53 @@
+<Window x:Class="AmericasLauncher.Views.PreLaunchDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Pre-Launch Health Check"
+        Width="600"
+        Height="470"
+        WindowStartupLocation="CenterOwner"
+        Background="#191E29"
+        Foreground="#F8FAFC"
+        ShowInTaskbar="False">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock x:Name="HeaderText" Text="Pre-Launch Integrity Check" FontSize="16" FontWeight="Bold" Foreground="#F8FAFC"/>
+            <TextBlock x:Name="SubHeaderText" Text="Issues were detected before launching. Blocking errors must be resolved before start." FontSize="12" Foreground="#94A3B8" Margin="0,4,0,0" TextWrapping="Wrap"/>
+        </StackPanel>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="ChecksList">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                        <Border Background="#131823" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Grid.Column="0" Width="10" Height="10" CornerRadius="5" VerticalAlignment="Top" Margin="0,4,10,0" Background="{Binding BadgeColor}"/>
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="{Binding Title}" FontSize="13" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                                    <TextBlock Text="{Binding Detail}" FontSize="11.5" Foreground="#CBD5E1" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+
+        <DockPanel Grid.Row="2" Margin="0,14,0,0">
+            <Button x:Name="OpenGameFolderButton" DockPanel.Dock="Left" Content="Open Game Folder" Style="{StaticResource SecondaryButton}" Padding="14,8" Click="OpenGameFolder_Click"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="LaunchAnywayButton" Content="Launch Anyway" Style="{StaticResource PatriotBlueButton}" Padding="18,8" Margin="0,0,8,0" Click="LaunchAnyway_Click"/>
+                <Button Content="Cancel" Style="{StaticResource SecondaryButton}" Padding="18,8" IsCancel="True"/>
+            </StackPanel>
+        </DockPanel>
+    </Grid>
+</Window>

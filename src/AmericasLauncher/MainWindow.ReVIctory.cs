@@ -235,6 +235,14 @@ public partial class MainWindow
     {
         if (!ReVIctoryInstalled || _reviRunning || _reviBusy) return;
         var exe = ReVIctoryExe;
+        if (!RunPreLaunchHealthCheck(new PreLaunchContext(
+                "revictory", "ReVIctory", exe, Path.GetDirectoryName(exe),
+                _config.GameFolder, _config.GameExe, Path.Combine(ReVIctoryLocalFolder, "cache"),
+                RequiredGameFiles: ["game_scarlett_master.exe"],
+                AdvisoryGameFiles: ["ttdb_graphics.ttpf"])))
+        {
+            return;
+        }
         var cts = new CancellationTokenSource();
         _reviCts = cts;
         _reviRunning = true;

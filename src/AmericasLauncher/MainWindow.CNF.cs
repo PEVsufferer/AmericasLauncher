@@ -875,6 +875,17 @@ public partial class MainWindow
             LocBox.Show($"{script} is not in the CNF folder. Install CNF again.", "CNF", MessageBoxButton.OK, MessageBoxImage.Warning);
             return;
         }
+        var cnfId = CnfActive switch { CnfRunner.Community => "cnf-community", CnfRunner.Amd => "larp-amd", _ => "cnf-original" };
+        if (!RunPreLaunchHealthCheck(new PreLaunchContext(
+                cnfId, $"CNF ({CnfActive})", Path.Combine(CnfFolderPath, "bin", "larp.exe"), CnfFolderPath,
+                _config.GameFolder, _config.GameExe, Path.Combine(CnfFolderPath, "cache"),
+                RequiredGameFiles: ["game_scarlett_master.exe"],
+                AdvisoryGameFiles: ["ttdb_graphics.ttpf"],
+                RequiredRunnerFiles: [@"bin\larp.exe", script],
+                CheckGameDirTxt: true)))
+        {
+            return;
+        }
         var cts = new CancellationTokenSource();
         var watch = new CancellationTokenSource();
         _cnfCts = cts;
