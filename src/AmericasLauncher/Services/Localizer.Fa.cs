@@ -1235,5 +1235,8 @@ darner.exe must be downloaded into the folder where your game files and the game
 •  The Mods section will be improved and its mod list expanded. ||| •  بخش Mods بهبود می‌یابد و فهرست mods آن گسترش می‌یابد.
 •  Vodka, Larp-dilih and Gimzzy runners will be added. ||| •  ران‌نرهای Vodka، Larp-dilih و Gimzzy اضافه خواهند شد.
 •  Want a new language in the launcher? Send your language request through the questions and requests link in the bottom left. ||| •  زبان جدیدی برای لانچر می‌خواهید؟ درخواست زبان خود را از طریق پیوند پرسش‌ها و درخواست‌ها در پایین سمت چپ بفرستید.
+Additional Custom Runners ||| اجراکننده‌های سفارشی بیشتر
+Add Custom Runner... ||| افزودن اجراکنندهٔ سفارشی...
+Remove ||| حذف
 """;
 }

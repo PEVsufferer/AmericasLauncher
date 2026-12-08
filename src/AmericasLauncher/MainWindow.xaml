@@ -2726,6 +2726,27 @@
                                            FontSize="12"
                                            Foreground="#94A3B8"
                                            Margin="0,6,0,0"/>
+                                <StackPanel x:Name="UserCustomRunnersSection" Margin="0,18,0,0">
+                                    <DockPanel Margin="0,0,0,8">
+                                        <TextBlock Text="Additional Custom Runners" FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC" VerticalAlignment="Center"/>
+                                        <Button x:Name="AddUserCustomRunnerButton" Content="Add Custom Runner..." DockPanel.Dock="Right" HorizontalAlignment="Right" Style="{StaticResource PatriotBlueButton}" Padding="14,6" Click="AddUserCustomRunner_Click"/>
+                                    </DockPanel>
+                                    <ItemsControl x:Name="UserCustomRunnersList">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="#131823" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,6">
+                                                    <DockPanel>
+                                                        <Button DockPanel.Dock="Right" Content="Remove" Tag="{Binding}" Style="{StaticResource SecondaryButton}" Padding="12,5" Margin="10,0,0,0" Click="RemoveUserCustomRunner_Click"/>
+                                                        <StackPanel>
+                                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                                                            <TextBlock Text="{Binding GitUrl}" FontSize="11.5" Foreground="#94A3B8"/>
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
                                 </StackPanel>
                             </Expander>
                         </Border>
