@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using AmericasLauncher.Models;
+using AmericasLauncher.Services;
 
 namespace AmericasLauncher;
 
@@ -42,38 +43,59 @@ public partial class MainWindow
             && CnfFilesPresentIn(CnfFolderFor(runner));
     }
 
-    /// <summary>Asks GitHub for the newest release of each installed CNF runner (Original, Larpcity, Larp-AMD).</summary>
+    /// <summary>
+    /// Queries the newest release tag of each installed CNF runner (Original, Larpcity, Larp-AMD)
+    /// via <see cref="ReleaseApiService"/> without mutating <see cref="CnfActive"/> or locking UI controls.
+    /// </summary>
     private async Task CheckCnfUpdatesAsync()
     {
-        if (_cnfBusy || _cnfRunning) return;
-        _cnfBusy = true;
-        var saved = CnfActive;
-        try
+        foreach (var runner in new[] { CnfRunner.Original, CnfRunner.Community, CnfRunner.Amd })
         {
-            foreach (var runner in new[] { CnfRunner.Original, CnfRunner.Community, CnfRunner.Amd })
+            if (!CnfFilesPresentIn(CnfFolderFor(runner)))
             {
-                CnfActive = runner;   // the fetch helpers work on the active runner
-                _cnfLatestTag = null;
-                _cnfLatestUrl = null;
-                if (!CnfFilesPresentIn(CnfFolderFor(runner)))
-                {
-                    _cnfLatestByRunner[runner] = null;
-                    continue;
-                }
-                var ok = await (runner == CnfRunner.Original ? CnfFetchLatestAsync() : CommunityFetchLatestAsync());
-                _cnfLatestByRunner[runner] = ok ? _cnfLatestTag : null;
+                _cnfLatestByRunner[runner] = null;
+                continue;
+            }
+
+            try
+            {
+                _cnfLatestByRunner[runner] = await FetchLatestTagForCnfRunnerAsync(runner);
+            }
+            catch
+            {
+                _cnfLatestByRunner[runner] = null;
             }
         }
-        finally
+
+        RefreshUpdateDots();
+    }
+
+    private static async Task<string?> FetchLatestTagForCnfRunnerAsync(CnfRunner runner)
+    {
+        if (runner == CnfRunner.Original)
         {
-            CnfActive = saved;
-            _cnfLatestTag = null;
-            _cnfLatestUrl = null;
-            _cnfNote = null;   // the error text of a failed check is not shown on the page
-            _cnfBusy = false;
-            UpdateCnfState();
-            RefreshUpdateDots();
+            var rel = await ReleaseApiService.Shared.GetLatestReleaseAsync(ReleaseProvider.Gitea, CnfSite, CnfRepo);
+            return rel != null && CnfAssetUrlFromRelease(rel).Length > 0 ? rel.TagName : null;
         }
+
+        var repo = runner == CnfRunner.Amd ? "iceboerg00/larp-amd" : "gamingwithhomie/larp";
+        var releases = await ReleaseApiService.Shared.GetReleasesAsync(ReleaseProvider.GitHub, "https://api.github.com", repo, limit: 30);
+        foreach (var rel in releases)
+        {
+            var hasAsset = runner == CnfRunner.Amd
+                ? ReleaseApiService.MatchAsset(rel, ["*.zip"], ["*update*"]) != null
+                : ReleaseApiService.MatchAsset(rel, ["*-windows-nvidia-FULL.zip", "*-windows-FULL.zip"]) != null;
+            if (hasAsset && !string.IsNullOrWhiteSpace(rel.TagName))
+                return rel.TagName;
+        }
+        return null;
+    }
+
+    private static string CnfAssetUrlFromRelease(ReleaseInfo rel)
+    {
+        var exact = ReleaseApiService.MatchAsset(rel, [CnfZipName]);
+        if (exact != null) return exact.DownloadUrl;
+        return ReleaseApiService.MatchAsset(rel, ["*.zip"])?.DownloadUrl ?? "";
     }
 
     /// <summary>Shows or hides the yellow dots from the current update state.</summary>

@@ -52,6 +52,9 @@ public sealed class AppConfig
     /// <summary>Launcher language code, including "fa" for Persian.</summary>
     public string Language { get; set; } = "en";
 
+    /// <summary>Optional GitHub Personal Access Token to raise GitHub API rate limits (5000 req/hr).</summary>
+    public string GitHubToken { get; set; } = "";
+
     /// <summary>
     /// On (default): "Update Source" only downloads and "Build" only builds, so new runner code can be checked in between.
     /// Off: one "Install / Update" button downloads and builds a runner.
