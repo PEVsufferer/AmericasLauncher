@@ -1119,6 +1119,12 @@
                                     </ContextMenu>
                                 </Button.ContextMenu>
                             </Button>
+                            <Button x:Name="PortWatchBenchButton"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Content="PortWatch Bench"
+                                    Margin="10,0,0,0"
+                                    ToolTip="Run standardized PortWatch RT Off / RT On benchmark and package FrameView results."
+                                    Click="OpenPortWatchBenchmark_Click"/>
                         </StackPanel>
 
                         <TextBlock x:Name="VersionText"

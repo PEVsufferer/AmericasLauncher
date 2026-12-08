@@ -1,0 +1,51 @@
+<Window x:Class="AmericasLauncher.Views.PortWatchBenchmarkDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PortWatch Benchmark Mode"
+        Width="580"
+        Height="470"
+        WindowStartupLocation="CenterOwner"
+        Background="#191E29"
+        Foreground="#F8FAFC"
+        ShowInTaskbar="False">
+    <Grid Margin="20">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,12">
+            <TextBlock x:Name="TitleText" Text="PortWatch RT Off / RT On Benchmark" FontSize="16" FontWeight="Bold" Foreground="#F8FAFC"/>
+            <TextBlock Text="Temporarily applies standardized PortWatch presets (and restores your original options.ini / settings.ini automatically when the game exits), detects new FrameView CSV logs, and packages the submission."
+                       FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,0"/>
+        </StackPanel>
+
+        <WrapPanel Grid.Row="1" Margin="0,0,0,12">
+            <Button x:Name="RunRtOffButton" Content="Run RT Off" Style="{StaticResource PatriotBlueButton}" Padding="14,8" Margin="0,0,8,0" Click="RunRtOff_Click"/>
+            <Button x:Name="RunRtOnButton" Content="Run RT On" Style="{StaticResource PatriotBlueButton}" Padding="14,8" Margin="0,0,8,0" Click="RunRtOn_Click"/>
+            <Button x:Name="RunPairedButton" Content="Run Paired (RT Off → RT On)" Style="{StaticResource PatriotRedButton}" Padding="14,8" Click="RunPaired_Click"/>
+        </WrapPanel>
+
+        <TextBox x:Name="SummaryBox"
+                 Grid.Row="2"
+                 IsReadOnly="True"
+                 TextWrapping="Wrap"
+                 VerticalScrollBarVisibility="Auto"
+                 FontFamily="Consolas"
+                 FontSize="12"
+                 Background="#0F131C"
+                 Foreground="#E2E8F0"
+                 BorderBrush="#273145"
+                 Padding="10"/>
+
+        <DockPanel Grid.Row="3" Margin="0,12,0,0">
+            <StackPanel Orientation="Horizontal" DockPanel.Dock="Left">
+                <Button x:Name="CopySummaryButton" Content="Copy Summary" Style="{StaticResource SecondaryButton}" Padding="12,8" Margin="0,0,8,0" IsEnabled="False" Click="CopySummary_Click"/>
+                <Button x:Name="OpenFolderButton" Content="Open Submission Folder" Style="{StaticResource SecondaryButton}" Padding="12,8" IsEnabled="False" Click="OpenFolder_Click"/>
+            </StackPanel>
+            <Button Content="Close" HorizontalAlignment="Right" Style="{StaticResource SecondaryButton}" Padding="18,8" IsCancel="True"/>
+        </DockPanel>
+    </Grid>
+</Window>

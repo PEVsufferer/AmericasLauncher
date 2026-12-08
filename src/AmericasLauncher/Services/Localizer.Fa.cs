@@ -1121,5 +1121,7 @@ Bug Report ||| گزارش اشکال
 Copy Markdown summary or export diagnostics zip (play.log, options.ini, runner version). ||| کپی خلاصهٔ Markdown یا خروجی زیپ عیب‌یابی (play.log، options.ini، نسخهٔ اجراکننده).
 Copy Bug Report Summary ||| کپی خلاصهٔ گزارش اشکال
 Export Diagnostics Zip ||| خروجی زیپ عیب‌یابی
+PortWatch Bench ||| بنچمارک PortWatch
+Run standardized PortWatch RT Off / RT On benchmark and package FrameView results. ||| اجرای بنچمارک استاندارد PortWatch (RT خاموش/روشن) و بسته‌بندی نتایج FrameView.
 """;
 }

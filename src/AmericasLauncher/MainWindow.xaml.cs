@@ -104,6 +104,7 @@ public partial class MainWindow : Window
         UpdateGpuState();
         UpdateLaunchProfileButtonState();
         UpdateDiagnosticsButtonState();
+        UpdatePortWatchBenchButtonState();
         UpdateCustomDirBoxes();
         RefreshUserCustomRunnersUi();
         EnsureLogTimer();
@@ -126,6 +127,7 @@ public partial class MainWindow : Window
             UpdateConsoleState();
             UpdateGpuState();
             UpdateLaunchProfileButtonState();
+            UpdatePortWatchBenchButtonState();
             UpdateRunnerLegendAndButtons(Selected);
             UpdateLeilaButtons();
             await RefreshVersionAsync();
