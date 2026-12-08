@@ -1117,5 +1117,9 @@ Remove ||| حذف
 Launch Profile... ||| پروفایل اجرا...
 Configure stream_budget, wave_lanes, Ray Tracing, and console target synced to options.ini / settings.ini. ||| تنظیم stream_budget، wave_lanes، رهگیری پرتو و کنسول هدف همگام‌سازی‌شده با options.ini / settings.ini.
 Save & Cache Snapshots... ||| پشتیبان‌گیری و جداسازی کش...
+Bug Report ||| گزارش اشکال
+Copy Markdown summary or export diagnostics zip (play.log, options.ini, runner version). ||| کپی خلاصهٔ Markdown یا خروجی زیپ عیب‌یابی (play.log، options.ini، نسخهٔ اجراکننده).
+Copy Bug Report Summary ||| کپی خلاصهٔ گزارش اشکال
+Export Diagnostics Zip ||| خروجی زیپ عیب‌یابی
 """;
 }

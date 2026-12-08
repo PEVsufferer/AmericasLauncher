@@ -1106,6 +1106,19 @@
                                     Content="▶  Launch Game"
                                     Margin="10,0,0,0"
                                     Click="Launch_Click"/>
+                            <Button x:Name="DiagnosticsBundleButton"
+                                    Style="{StaticResource SecondaryButton}"
+                                    Content="Bug Report"
+                                    Margin="10,0,0,0"
+                                    ToolTip="Copy Markdown summary or export diagnostics zip (play.log, options.ini, runner version)."
+                                    Click="DiagnosticsMenu_Click">
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Copy Bug Report Summary" Click="CopyDiagnosticsSummary_Click"/>
+                                        <MenuItem Header="Export Diagnostics Zip" Click="ExportDiagnosticsBundle_Click"/>
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                            </Button>
                         </StackPanel>
 
                         <TextBlock x:Name="VersionText"

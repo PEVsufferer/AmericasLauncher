@@ -103,6 +103,7 @@ public partial class MainWindow : Window
         UpdateConsoleState();
         UpdateGpuState();
         UpdateLaunchProfileButtonState();
+        UpdateDiagnosticsButtonState();
         UpdateCustomDirBoxes();
         RefreshUserCustomRunnersUi();
         EnsureLogTimer();
