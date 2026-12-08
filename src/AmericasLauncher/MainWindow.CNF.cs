@@ -714,8 +714,9 @@ public partial class MainWindow
             return false;
         }
         var installed = false;
-        var zipPath = Path.Combine(Path.GetTempPath(),
-            CnfIsCommunity ? CommunityFileName(url) : "AmericasLauncher-larp.zip");
+        var zipPath = ProcessLaunchHelper.CreateTempFilePath(
+            CnfIsCommunity ? Path.GetFileNameWithoutExtension(CommunityFileName(url)) : "AmericasLauncher-larp",
+            ".zip");
         var dir = CnfFolderPath;
         _cnfBusy = true;
         _cnfNote = "Downloading larp.zip...";
@@ -729,25 +730,10 @@ public partial class MainWindow
                 await resp.Content.CopyToAsync(fs);
             }
             Directory.CreateDirectory(dir);
-            var root = Path.GetFullPath(dir) + Path.DirectorySeparatorChar;
-            if (CnfIsCommunity) CnfExtractUpdate(zipPath, dir);
-            else using (var zip = ZipFile.OpenRead(zipPath))
-            {
-                foreach (var entry in zip.Entries)
-                {
-                    var target = Path.GetFullPath(Path.Combine(dir, entry.FullName.Replace('\\', '/')));
-                    if (!target.StartsWith(root, StringComparison.OrdinalIgnoreCase))
-                        throw new InvalidDataException("unsafe path in the zip: " + entry.FullName);
-                    if (entry.FullName.EndsWith('/') || entry.FullName.EndsWith('\\'))
-                    {
-                        Directory.CreateDirectory(target);
-                        continue;
-                    }
-                    if (CnfIsKeptFile(entry.FullName) && File.Exists(target)) continue;
-                    Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-                    entry.ExtractToFile(target, overwrite: true);
-                }
-            }
+            if (CnfIsCommunity)
+                await System.Threading.Tasks.Task.Run(() => CnfExtractUpdate(zipPath, dir));
+            else
+                await ProcessLaunchHelper.ExtractZipSafeAsync(zipPath, dir, CnfIsKeptFile);
             CnfActiveTag = tag;
             _configService.Save(_config);
             _cnfLatestTag = tag;
@@ -810,7 +796,7 @@ public partial class MainWindow
         // Read-Host writes its question straight to the console, not to the redirected output, so the question would
         // never reach the log. This wrapper replaces Read-Host with one that writes the question to the output and reads
         // the answer from the input the log box sends to. The CNF scripts themselves are not changed.
-        var wrapper = Path.Combine(Path.GetTempPath(), "AmericasLauncher-configure.ps1");
+        var wrapper = ProcessLaunchHelper.CreateTempFilePath("AmericasLauncher-configure", ".ps1");
         var quotedPs1 = ps1.Replace("'", "''");
         File.WriteAllText(wrapper,
             "param([string]$GameDir)\r\n" +
@@ -864,6 +850,7 @@ public partial class MainWindow
             cts.Dispose();
             _cnfRunning = false;
             _cnfConfiguring = false;
+            try { if (File.Exists(wrapper)) File.Delete(wrapper); } catch { /* best effort */ }
             SetCnfPrompt("");
             UpdateCnfState();
             LoadCnfSettings();
@@ -920,15 +907,14 @@ public partial class MainWindow
             {
                 CnfLog(line);
                 var plain = TerminalText.StripControlSequences(line).Trim();
-                var exited = System.Text.RegularExpressions.Regex.IsMatch(plain, @"^exit\s+-?\d+$", System.Text.RegularExpressions.RegexOptions.IgnoreCase)
-                             || plain.Contains("Press any key", StringComparison.OrdinalIgnoreCase);
+                var exited = ProcessLaunchHelper.IsCnfScriptPauseLine(plain);
                 if (!autoStopped && exited)
                 {
                     autoStopped = true;
                     cts.Cancel();
                 }
             }
-            var code = await ProcessRunner.RunInteractiveAsync("cmd.exe", $"/c {script}", CnfFolderPath, Line,
+            var code = await ProcessRunner.RunInteractiveAsync("cmd.exe", ProcessLaunchHelper.BuildSafeCmdInvocation(script), CnfFolderPath, Line,
                 send => { _cnfSend = send; }, cts.Token);
             CnfLog(autoStopped ? $"{script} closed: the game has exited, so the window was stopped." : $"{script} finished with code {code}.");
         }
@@ -945,6 +931,7 @@ public partial class MainWindow
             _cnfSend = null;
             _cnfCts = null;
             watch.Cancel();
+            watch.Dispose();
             cts.Dispose();
             _cnfRunning = false;
             UpdateCnfState();

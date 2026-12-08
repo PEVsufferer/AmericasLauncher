@@ -2447,6 +2447,7 @@ public partial class MainWindow : Window
         if (!ReferenceEquals(_launchCts, cts)) return;   // already ended
         _launchCts = null;
         _launchProfile = null;
+        _runningProcess?.Dispose();
         _runningProcess = null;
         SetLogInputSender(null);
         cts.Dispose();
