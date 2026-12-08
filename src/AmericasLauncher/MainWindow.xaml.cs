@@ -106,6 +106,7 @@ public partial class MainWindow : Window
         UpdateCreateShortcutButtonState();
         UpdateDiagnosticsButtonState();
         UpdatePortWatchBenchButtonState();
+        UpdateCacheCleanerButtonState();
         UpdateCustomDirBoxes();
         RefreshUserCustomRunnersUi();
         EnsureLogTimer();

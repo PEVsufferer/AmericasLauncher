@@ -1125,5 +1125,7 @@ PortWatch Bench ||| بنچمارک PortWatch
 Run standardized PortWatch RT Off / RT On benchmark and package FrameView results. ||| اجرای بنچمارک استاندارد PortWatch (RT خاموش/روشن) و بسته‌بندی نتایج FrameView.
 Create Shortcut ||| ساخت میانبر
 Create a Windows Desktop shortcut launching this runner directly via CLI. ||| ساخت میانبر دسکتاپ ویندوز برای اجرای مستقیم این اجراکننده از طریق خط فرمان.
+Cache & Temp Cleaner... ||| پاک‌کنندهٔ کش و فایل‌های موقت...
+Scan and safely clean per-runner shader caches and launcher temp files without touching saves. ||| اسکن و پاک‌سازی ایمن کش شیدر هر اجراکننده و فایل‌های موقت بدون دست‌زدن به ذخیره‌ها.
 """;
 }

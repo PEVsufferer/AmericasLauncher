@@ -2926,7 +2926,14 @@
                                     <Button Style="{StaticResource SecondaryButton}"
                                             Content="Refresh Sizes"
                                             Padding="12,6"
+                                            Margin="0,0,8,0"
                                             Click="RefreshStorage_Click"/>
+                                    <Button x:Name="CacheCleanerButton"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Content="Cache &amp; Temp Cleaner..."
+                                            Padding="12,6"
+                                            ToolTip="Scan and safely clean per-runner shader caches and launcher temp files without touching saves."
+                                            Click="OpenCacheCleaner_Click"/>
                                 </WrapPanel>
 
                                 <!-- Custom Directories -->
