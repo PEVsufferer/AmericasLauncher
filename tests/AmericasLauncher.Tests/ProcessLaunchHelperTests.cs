@@ -29,6 +29,15 @@ public sealed class ProcessLaunchHelperTests : IDisposable
     }
 
     [Fact]
+    public void FormatLaunchArguments_Fills_Placeholders_In_Extra_Arguments()
+    {
+        var formatted = ProcessLaunchHelper.FormatLaunchArguments(
+            "run", @"D:\Game\", @"D:\Game\game.exe", "--root \"{gameFolder}\" --exe \"{gameExe}\"");
+
+        Assert.Equal("run --root \"D:\\Game\" --exe \"D:\\Game\\game.exe\"", formatted);
+    }
+
+    [Fact]
     public void IsCnfScriptPauseLine_Ignores_Game_Prompts_And_Matches_Pause_Or_Exit()
     {
         Assert.True(ProcessLaunchHelper.IsCnfScriptPauseLine("exit 0"));

@@ -21,13 +21,13 @@ public static partial class ProcessLaunchHelper
 
     public static string FormatLaunchArguments(string template, string gameFolder, string gameExe, string? extraArgs = null)
     {
-        var baseArgs = (template ?? "")
+        var args = template ?? "";
+        var extra = (extraArgs ?? "").Trim();
+        if (extra.Length > 0) args = string.IsNullOrWhiteSpace(args) ? extra : args.TrimEnd() + " " + extra;
+
+        return args
             .Replace("{gameFolder}", (gameFolder ?? "").TrimEnd('\\', '/'))
             .Replace("{gameExe}", gameExe ?? "");
-
-        var extra = (extraArgs ?? "").Trim();
-        if (extra.Length == 0) return baseArgs;
-        return string.IsNullOrWhiteSpace(baseArgs) ? extra : baseArgs.TrimEnd() + " " + extra;
     }
 
     public static string CreateTempFilePath(string prefix, string extension)
