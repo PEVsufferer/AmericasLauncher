@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using System.Text.RegularExpressions;
+using Windows.Win32;
+using Windows.Win32.Foundation;
+using Windows.Win32.System.Console;
 
 namespace AmericasLauncher.Services;
 
@@ -29,6 +34,50 @@ public static partial class ProcessLaunchHelper
     {
         var ext = extension.StartsWith('.') ? extension : "." + extension;
         return Path.Combine(Path.GetTempPath(), $"{prefix}-{Guid.NewGuid():N}{ext}");
+    }
+
+    private static readonly object StdHandleLock = new();
+
+    /// <summary>
+    /// Starts the process with stdout and stderr appended straight to the file. No pipe runs through the launcher,
+    /// so a slow launcher never blocks the game, and the game keeps running and logging when the launcher closes.
+    /// Standard input stays redirected, for the box under the log.
+    /// </summary>
+    public static bool StartWithOutputToFile(Process process, string logPath)
+    {
+        process.StartInfo.RedirectStandardInput = true;
+        process.StartInfo.RedirectStandardOutput = false;
+        process.StartInfo.RedirectStandardError = false;
+        using var file = new FileStream(logPath, FileMode.Append, FileAccess.Write,
+            FileShare.ReadWrite | FileShare.Delete | FileShare.Inheritable);
+        var log = new HANDLE(file.SafeFileHandle.DangerousGetHandle());
+
+        // Process cannot redirect to a file itself. With only stdin redirected it hands the child this process's own
+        // stdout and stderr, so those point at the file while the child starts.
+        lock (StdHandleLock)
+        {
+            var output = PInvoke.GetStdHandle(STD_HANDLE.STD_OUTPUT_HANDLE);
+            var error = PInvoke.GetStdHandle(STD_HANDLE.STD_ERROR_HANDLE);
+            PInvoke.SetStdHandle(STD_HANDLE.STD_OUTPUT_HANDLE, log);
+            PInvoke.SetStdHandle(STD_HANDLE.STD_ERROR_HANDLE, log);
+            try { return process.Start(); }
+            finally
+            {
+                PInvoke.SetStdHandle(STD_HANDLE.STD_OUTPUT_HANDLE, output);
+                PInvoke.SetStdHandle(STD_HANDLE.STD_ERROR_HANDLE, error);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Runs a check on a process that may be the game. A game run as administrator cannot be inspected (access
+    /// denied), so that counts as running. A process that exited during the check does not.
+    /// </summary>
+    public static bool IsRunningOrUnreadable(Func<bool> isGame)
+    {
+        try { return isGame(); }
+        catch (Exception ex) when (ex is Win32Exception or UnauthorizedAccessException) { return true; }
+        catch (InvalidOperationException) { return false; }
     }
 
     public static string BuildSafeCmdInvocation(string scriptPath) =>

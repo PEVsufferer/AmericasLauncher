@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-only
+using System.ComponentModel;
+using System.Diagnostics;
 using System.IO;
 using System.IO.Compression;
 using AmericasLauncher.Services;
@@ -41,6 +43,66 @@ public sealed class ProcessLaunchHelperTests : IDisposable
         var cmd = ProcessLaunchHelper.BuildSafeCmdInvocation(@"C:\Games & More\series-x.cmd");
         Assert.StartsWith("/d /c \"\"", cmd);
         Assert.Contains("series-x.cmd", cmd);
+    }
+
+    [Fact]
+    public void StartWithOutputToFile_Keeps_Writing_After_The_Launcher_Lets_Go()
+    {
+        Directory.CreateDirectory(_tempDir);
+        var log = Path.Combine(_tempDir, "game log.txt");
+        File.WriteAllText(log, "earlier" + Environment.NewLine);
+        var process = StartCmd("/d /c ping -n 2 127.0.0.1 >nul & echo to-stdout& echo to-stderr 1>&2", log);
+        using var game = Process.GetProcessById(process.Id);
+
+        process.Dispose();   // all the launcher holds is gone, as after closing it
+        Assert.True(game.WaitForExit(15000));
+
+        var text = File.ReadAllText(log);
+        Assert.Contains("earlier", text);
+        Assert.Contains("to-stdout", text);
+        Assert.Contains("to-stderr", text);
+    }
+
+    [Fact]
+    public void StartWithOutputToFile_Still_Takes_Input()
+    {
+        Directory.CreateDirectory(_tempDir);
+        var log = Path.Combine(_tempDir, "game.log");
+        using var process = StartCmd("/d /c findstr \"^\"", log);
+
+        process.StandardInput.WriteLine("typed-in-the-launcher");
+        process.StandardInput.Close();
+        Assert.True(process.WaitForExit(15000));
+
+        Assert.Contains("typed-in-the-launcher", File.ReadAllText(log));
+    }
+
+    private static Process StartCmd(string arguments, string log)
+    {
+        var process = new Process
+        {
+            StartInfo = new ProcessStartInfo
+            {
+                FileName = Path.Combine(Environment.SystemDirectory, "cmd.exe"),
+                Arguments = arguments,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                RedirectStandardInput = true
+            }
+        };
+        Assert.True(ProcessLaunchHelper.StartWithOutputToFile(process, log));
+        return process;
+    }
+
+    [Fact]
+    public void IsRunningOrUnreadable_Treats_Access_Denied_As_Running()
+    {
+        const int accessDenied = 5;
+        Assert.True(ProcessLaunchHelper.IsRunningOrUnreadable(() => throw new Win32Exception(accessDenied)));
+        Assert.True(ProcessLaunchHelper.IsRunningOrUnreadable(() => throw new UnauthorizedAccessException()));
+        Assert.False(ProcessLaunchHelper.IsRunningOrUnreadable(() => throw new InvalidOperationException()));   // it exited
+        Assert.False(ProcessLaunchHelper.IsRunningOrUnreadable(() => false));   // some other exe
+        Assert.True(ProcessLaunchHelper.IsRunningOrUnreadable(() => true));
     }
 
     [Fact]
