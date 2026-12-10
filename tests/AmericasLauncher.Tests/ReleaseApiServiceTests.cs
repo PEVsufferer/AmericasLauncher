@@ -138,6 +138,43 @@ public sealed class ReleaseApiServiceTests : IDisposable
         Assert.Empty(Directory.GetFiles(_tempDir, "*.part"));
     }
 
+    [Theory]
+    [InlineData("https://api.github.com/repos/owner/repo/releases", "Bearer secret")]
+    [InlineData("https://git.larpcity.xyz/api/v1/repos/larpcity/larp/releases", null)]
+    [InlineData("http://api.github.com/repos/owner/repo/releases", null)]
+    public async Task GitHub_Token_Is_Only_Sent_To_GitHub_Over_Https(string url, string? expected)
+    {
+        string? sent = null;
+        var handler = new StubHandler(req =>
+        {
+            sent = req.Headers.Authorization?.ToString();
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("[]") };
+        });
+        var svc = new ReleaseApiService(handler, _tempDir, () => "secret");
+
+        await svc.GetJsonAsync(url);
+
+        Assert.Equal(expected, sent);
+    }
+
+    private sealed class SilentServer : HttpMessageHandler
+    {
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5), cancellationToken);
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("[]") };
+        }
+    }
+
+    [Fact]
+    public async Task A_Release_Check_Gives_Up_On_A_Server_That_Does_Not_Answer()
+    {
+        var svc = new ReleaseApiService(new SilentServer(), _tempDir, apiTimeout: TimeSpan.FromMilliseconds(100));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(
+            () => svc.GetJsonAsync("https://api.github.com/repos/owner/repo/releases"));
+    }
+
     [Fact]
     public void MatchAsset_Respects_Include_And_Exclude_Globs()
     {

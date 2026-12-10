@@ -55,6 +55,7 @@ public sealed class ReleaseApiService
     private sealed record CacheEntry(string? ETag, string Json);
 
     private readonly HttpClient _http;
+    private readonly TimeSpan _apiTimeout;
     private readonly string _cacheDir;
     private readonly Func<string?>? _tokenProvider;
     private readonly ConcurrentDictionary<string, CacheEntry> _memCache = new(StringComparer.OrdinalIgnoreCase);
@@ -62,7 +63,8 @@ public sealed class ReleaseApiService
     public ReleaseApiService(
         HttpMessageHandler? handler = null,
         string? cacheDir = null,
-        Func<string?>? tokenProvider = null)
+        Func<string?>? tokenProvider = null,
+        TimeSpan? apiTimeout = null)
     {
         _http = handler == null
             ? new HttpClient { Timeout = TimeSpan.FromMinutes(10) }
@@ -72,6 +74,8 @@ public sealed class ReleaseApiService
             ? Path.Combine(Paths.Root, "http-cache")
             : cacheDir;
         _tokenProvider = tokenProvider;
+        // A release check is a small JSON answer; only downloads get _http's long timeout.
+        _apiTimeout = apiTimeout ?? TimeSpan.FromSeconds(20);
     }
 
     public static string BuildApiUrl(ReleaseProvider provider, string siteBaseUrl, string ownerRepo, string endpoint)
@@ -219,7 +223,8 @@ public sealed class ReleaseApiService
         if (provider == ReleaseProvider.GitHub)
         {
             req.Headers.Accept.ParseAdd("application/vnd.github+json");
-            var token = ResolveToken();
+            // The token is the user's GitHub credential: no other host may see it.
+            var token = req.RequestUri is { Scheme: "https", Host: "api.github.com" } ? ResolveToken() : null;
             if (!string.IsNullOrWhiteSpace(token))
                 req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         }
@@ -231,7 +236,9 @@ public sealed class ReleaseApiService
         if (!string.IsNullOrWhiteSpace(cached?.ETag) && EntityTagHeaderValue.TryParse(cached.ETag, out var etag))
             req.Headers.IfNoneMatch.Add(etag);
 
-        using var resp = await _http.SendAsync(req, ct);
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(_apiTimeout);
+        using var resp = await _http.SendAsync(req, timeout.Token);
 
         if (resp.StatusCode == HttpStatusCode.NotModified && cached != null)
             return JsonDocument.Parse(cached.Json);
