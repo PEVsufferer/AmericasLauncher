@@ -39,8 +39,16 @@ public partial class MainWindow
     /// </summary>
     private void ApplyActionButtons(RunnerProfile? profile)
     {
+        VodkaConsolePanel.Visibility = IsVodka(profile) ? Visibility.Visible : Visibility.Collapsed;
+        UpdateRuntimeButtonColor(profile);
         if (IsVodka(profile))
         {
+            VodkaSeriesSButton.IsChecked = ConsoleModeFor(profile!) != "x";
+            VodkaSeriesXButton.IsChecked = ConsoleModeFor(profile!) == "x";
+            var saved = _config.Resolution.GetValueOrDefault("vodka", "default");
+            VodkaResolutionBox.SelectedItem = VodkaResolutionBox.Items.Cast<ComboBoxItem>()
+                .FirstOrDefault(i => string.Equals(i.Tag as string, saved, StringComparison.OrdinalIgnoreCase))
+                ?? VodkaResolutionBox.Items[0];
             RuntimeButton.Visibility = Visibility.Visible;
             VodkaNoteBorder.Visibility = Visibility.Visible;
             UpdateSourceButton.Visibility = Visibility.Visible;
@@ -61,17 +69,67 @@ public partial class MainWindow
         InstallButton.ToolTip = review ? "Build the source that is already downloaded. The source is not updated." : null;
     }
 
+    /// <summary>The LARP_RESOLUTION Vodka starts with: "default" leaves the game's own saved size.</summary>
+    private string ResolutionFor(RunnerProfile profile) =>
+        IsVodka(profile) ? _config.Resolution.GetValueOrDefault("vodka", "default") : "default";
+
+    private void VodkaResolution_Changed(object sender, SelectionChangedEventArgs e)
+    {
+        if (VodkaResolutionBox.SelectedItem is not ComboBoxItem item || item.Tag is not string value) return;
+        if (_config is null) return;
+        // Selecting a runner also selects its saved value: only a real change is saved and logged.
+        if (_config.Resolution.GetValueOrDefault("vodka", "default") == value) return;
+        _config.Resolution["vodka"] = value;
+        _configService.Save(_config);
+        Log($"Vodka resolution: {(value == "default" ? "the game's saved setting" : value)}. It applies from the next launch.");
+    }
+
+    /// <summary>Remembers the console Vodka starts with. Series S is the default.</summary>
+    private void VodkaConsole_Click(object sender, RoutedEventArgs e)
+    {
+        var mode = ReferenceEquals(sender, VodkaSeriesXButton) ? "x" : "s";
+        _config.ConsoleMode["vodka"] = mode;
+        _configService.Save(_config);
+        Log($"Vodka console: {(mode == "x" ? "Xbox Series X" : "Xbox Series S")}. It applies from the next launch.");
+    }
+
+    /// <summary>Yellow while no runtime file is downloaded yet, the normal grey once at least one is.</summary>
+    private void UpdateRuntimeButtonColor(RunnerProfile? profile)
+    {
+        var dir = profile != null && IsVodka(profile) ? VodkaOutputDir(profile) : null;
+        var anyInstalled = dir != null && VodkaRuntimes.Any(r => File.Exists(Path.Combine(dir, r.Marker)));
+        if (anyInstalled)
+        {
+            RuntimeButton.ClearValue(Control.BackgroundProperty);
+            RuntimeButton.ClearValue(Control.ForegroundProperty);
+            RuntimeButton.ClearValue(Control.BorderBrushProperty);
+            return;
+        }
+        RuntimeButton.Background = Hex("#FACC15");
+        RuntimeButton.Foreground = Hex("#1F2937");
+        RuntimeButton.BorderBrush = Hex("#EAB308");
+    }
+
     private void Runtime_Click(object sender, RoutedEventArgs e)
     {
         if (Selected is not { } profile || !IsVodka(profile)) return;
         ShowVodkaRuntimeDialog(profile);
     }
 
-    /// <summary>The folder that holds vodka.exe (where the runtime files go), or null when it is not built yet.</summary>
+    /// <summary>
+    /// The folder where the runtime files go: the folder of vodka.exe, which is target\release. It is used even
+    /// before the build succeeds (cargo creates it), so a failed build does not block the Runtime downloads.
+    /// Null only when the source is not downloaded.
+    /// </summary>
     private static string? VodkaOutputDir(RunnerProfile profile)
     {
         var exe = RunnerService.ExePath(profile);
-        return File.Exists(exe) ? Path.GetDirectoryName(exe) : null;
+        if (File.Exists(exe)) return Path.GetDirectoryName(exe);
+        var source = RunnerService.SourceDir(profile);
+        if (!Directory.Exists(source)) return null;
+        var dir = Path.Combine(source, "target", "release");
+        Directory.CreateDirectory(dir);
+        return dir;
     }
 
     private void ShowVodkaRuntimeDialog(RunnerProfile profile)
@@ -171,6 +229,7 @@ public partial class MainWindow
             status
         }, close);
         win.ShowDialog();
+        UpdateRuntimeButtonColor(profile);
     }
 
     /// <summary>Runs the repository's get-runtimes.ps1 for the given components, into the folder of vodka.exe.</summary>
@@ -187,7 +246,7 @@ public partial class MainWindow
         var dir = VodkaOutputDir(profile);
         if (dir == null)
         {
-            log("[!!] vodka.exe is not built yet. Click 'Build' first, then download the runtime files.");
+            log("[!!] Vodka's source is not downloaded. Click 'Install / Update source' first.");
             return false;
         }
 

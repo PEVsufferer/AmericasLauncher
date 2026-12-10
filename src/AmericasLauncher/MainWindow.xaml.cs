@@ -39,6 +39,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        WireProgressSweep();
 
         // 1600x900 by default, but never larger than the usable area of a smaller screen.
         Width = Math.Min(1600, SystemParameters.WorkArea.Width);
@@ -220,7 +221,8 @@ public partial class MainWindow : Window
         return false;
     }
 
-    private string SelectedGpu => "off";
+    // "both": a runner's recommended settings that name no graphics card (Vodka). "off" would skip them.
+    private string SelectedGpu => "both";
 
     private static readonly string[] CustomIds = { "custom", "custom2", "custom3" };
 
@@ -435,7 +437,9 @@ public partial class MainWindow : Window
         }
     }
 
-    private string SelectedConsoleMode => "off";
+    /// <summary>The console a launch uses: Vodka's own choice (Series S by default), other runners keep none.</summary>
+    private string ConsoleModeFor(RunnerProfile profile) =>
+        IsVodka(profile) ? (_config.ConsoleMode.GetValueOrDefault("vodka") == "x" ? "x" : "s") : "off";
 
     /// <summary>Shows the current page after the title, e.g. "Americas Launcher - CNF".</summary>
     private void UpdateTitleSection(RadioButton? nav)
@@ -1337,26 +1341,7 @@ public partial class MainWindow : Window
 
             wanted.AddRange(NvOtherWanted());
 
-            var path = NvSettingsPath();
-            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-            var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
-
-            foreach (var (key, value, def) in wanted)
-            {
-                var found = false;
-                for (var i = 0; i < lines.Count; i++)
-                {
-                    var eq = lines[i].IndexOf('=');
-                    if (eq <= 0 || lines[i][..eq].Trim() != key) continue;
-                    lines[i] = key + "=" + value;
-                    found = true;
-                }
-                if (!found && value != def) lines.Add(key + "=" + value);
-            }
-            if (lines.Count == 0 || !lines.Any(l => l.Trim().Length > 0))
-                lines.Insert(0, "# Saved by the F1 menu; applied over the play settings at every start (an empty value: unset).");
-
-            File.WriteAllText(path, string.Join("\r\n", lines) + "\r\n", new System.Text.UTF8Encoding(false));
+            var path = NvWriteSettings(wanted);
             _nvDirty = false;
             NvSettingsStatus.Text = "Saved. Applies at the next start of darner.exe.";
             NvidiaLog("Settings saved to " + path);
@@ -1365,6 +1350,31 @@ public partial class MainWindow : Window
         {
             NvSettingsStatus.Text = "Could not save: " + ex.Message;
         }
+    }
+
+    private static string NvWriteSettings(IEnumerable<(string Key, string Value, string Default)> wanted)
+    {
+        var path = NvSettingsPath();
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var lines = File.Exists(path) ? File.ReadAllLines(path).ToList() : new List<string>();
+
+        foreach (var (key, value, def) in wanted)
+        {
+            var found = false;
+            for (var i = 0; i < lines.Count; i++)
+            {
+                var eq = lines[i].IndexOf('=');
+                if (eq <= 0 || lines[i][..eq].Trim() != key) continue;
+                lines[i] = key + "=" + value;
+                found = true;
+            }
+            if (!found && value != def) lines.Add(key + "=" + value);
+        }
+        if (lines.Count == 0 || !lines.Any(l => l.Trim().Length > 0))
+            lines.Insert(0, "# Saved by the F1 menu; applied over the play settings at every start (an empty value: unset).");
+
+        File.WriteAllText(path, string.Join("\r\n", lines) + "\r\n", new System.Text.UTF8Encoding(false));
+        return path;
     }
 
     // ---- Home: every release note ---------------------------------------------------------------------------------
@@ -1439,7 +1449,7 @@ public partial class MainWindow : Window
         ReleaseNotesView.Visibility = ReleaseNotesNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (ReleaseNotesNavButton.IsChecked == true) LoadReleaseNotes();
         SaveView.Visibility = SaveNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
-        if (SaveNavButton.IsChecked == true) { RefreshSavePage(); RefreshVictorySavePage(); _ = RefreshAutoSaveListAsync(); }
+        if (SaveNavButton.IsChecked == true) { RefreshSavePage(); RefreshVictorySavePage(); RefreshVodkaSavePage(); _ = RefreshAutoSaveListAsync(); }
         ModsView.Visibility = ModsNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         FoldersView.Visibility = FoldersNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (FoldersNavButton.IsChecked == true) RefreshFoldersPage();
@@ -2764,7 +2774,8 @@ public partial class MainWindow : Window
                 },
                 ct: cts.Token,
                 options: options,
-                consoleMode: SelectedConsoleMode,
+                consoleMode: ConsoleModeFor(profile),
+                resolution: ResolutionFor(profile),
                 gpu: SelectedGpu,
                 useRecommended: _config.UseRecommended,
                 launchProfile: launchProfile,

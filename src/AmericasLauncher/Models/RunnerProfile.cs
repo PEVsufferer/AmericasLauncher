@@ -113,6 +113,9 @@ public sealed class RunnerProfile : INotifyPropertyChanged
         set { if (!string.IsNullOrWhiteSpace(value)) _gitUrl = value; }
     }
 
+    /// <summary>Shows a "New" badge beside the name on the Launch page.</summary>
+    [JsonPropertyName("isNew")] public bool IsNew { get; set; }
+
     [JsonPropertyName("branch")] public string? Branch { get; set; }
     [JsonPropertyName("dependencies")] public List<Dependency> Dependencies { get; set; } = new();
 

@@ -1117,8 +1117,7 @@ public partial class MainWindow
 
     private void CnfModsOpen_Click(object sender, RoutedEventArgs e)
     {
-        Directory.CreateDirectory(CnfModsPath);
-        OpenFolder(CnfModsPath);
+        if (Directory.Exists(CnfModsPath)) OpenFolder(CnfModsPath);
     }
 
 

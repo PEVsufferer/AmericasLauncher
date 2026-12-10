@@ -789,6 +789,7 @@
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="🚀" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                 <TextBlock Text="Launch" VerticalAlignment="Center"/>
+                                <TextBlock Text="New" Margin="8,2,0,0" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="#FACC15" Opacity="0.45"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="CnfNavButton" GroupName="Nav"
@@ -799,7 +800,7 @@
                                      Checked="Nav_Checked">
                             <StackPanel Orientation="Horizontal">
                                 <TextBlock Text="└──" Margin="0,0,6,0" VerticalAlignment="Center" FontFamily="Consolas" Foreground="{DynamicResource Text.Tertiary}"/>
-                                <TextBlock Text="CNF" VerticalAlignment="Center"/>
+                                <TextBlock Text="Larp-CNF" VerticalAlignment="Center"/>
                             </StackPanel>
                         </RadioButton>
                         <RadioButton x:Name="NvidiaNavButton" GroupName="Nav"
@@ -859,6 +860,14 @@
                                 <TextBlock Text="📁" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                 <TextBlock Text="Folders" VerticalAlignment="Center"/>
                                 <TextBlock Text="New" Margin="8,2,0,0" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="#FACC15" Opacity="0.45"/>
+                            </StackPanel>
+                        </RadioButton>
+                        <!-- Coming soon: not clickable yet -->
+                        <RadioButton x:Name="RuntimeNavButton" GroupName="Nav" IsEnabled="False" Focusable="False"
+                                     Style="{StaticResource NavRadioStyle}" ToolTip="Coming soon">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="Runtime" VerticalAlignment="Center"/>
+                                <TextBlock Text="Soon" Margin="8,2,0,0" FontSize="10.5" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="#94A3B8" Opacity="0.7"/>
                             </StackPanel>
                         </RadioButton>
                     </StackPanel>
@@ -998,11 +1007,26 @@
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel Grid.Column="0" Margin="0,0,18,0" VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Name}"
-                                                       FontSize="12.5"
-                                                       FontWeight="Bold"
-                                                       Foreground="#F8FAFC"
-                                                       TextTrimming="CharacterEllipsis"/>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock Text="{Binding Name}"
+                                                           FontSize="12.5"
+                                                           FontWeight="Bold"
+                                                           Foreground="#F8FAFC"
+                                                           TextTrimming="CharacterEllipsis"/>
+                                                <TextBlock Text="New" Margin="6,2,0,0" FontSize="10.5" FontWeight="SemiBold"
+                                                           VerticalAlignment="Center" Foreground="#FACC15" Opacity="0.45">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsNew}" Value="True">
+                                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                            </StackPanel>
                                             <TextBlock Text="{Binding Notes}"
                                                        FontSize="10.5"
                                                        Foreground="#94A3B8"
@@ -1079,6 +1103,24 @@
                                                FontSize="11.5"
                                                Foreground="#94A3B8"
                                                TextWrapping="Wrap"/>
+                                    <StackPanel x:Name="VodkaConsolePanel" Visibility="Collapsed" Margin="0,8,0,0">
+                                        <TextBlock Text="Console" FontSize="11.5" FontWeight="SemiBold" Foreground="#F8FAFC" Margin="0,0,0,4"/>
+                                        <StackPanel Orientation="Horizontal">
+                                            <RadioButton x:Name="VodkaSeriesSButton" GroupName="VodkaConsole" Content="Series S"
+                                                         Foreground="#F8FAFC" Margin="0,0,14,0" Click="VodkaConsole_Click"/>
+                                            <RadioButton x:Name="VodkaSeriesXButton" GroupName="VodkaConsole" Content="Series X"
+                                                         Foreground="#F8FAFC" Click="VodkaConsole_Click"/>
+                                        </StackPanel>
+                                        <TextBlock Text="Resolution" FontSize="11.5" FontWeight="SemiBold" Foreground="#F8FAFC" Margin="0,8,0,4"/>
+                                        <ComboBox x:Name="VodkaResolutionBox" HorizontalAlignment="Left" Width="200" SelectionChanged="VodkaResolution_Changed">
+                                            <ComboBoxItem Content="Default (the game's saved setting)" Tag="default"/>
+                                            <ComboBoxItem Content="3840x2160" Tag="3840x2160"/>
+                                            <ComboBoxItem Content="2560x1440" Tag="2560x1440"/>
+                                            <ComboBoxItem Content="1920x1080" Tag="1920x1080"/>
+                                            <ComboBoxItem Content="1664x936" Tag="1664x936"/>
+                                            <ComboBoxItem Content="1280x720" Tag="1280x720"/>
+                                        </ComboBox>
+                                    </StackPanel>
                                     <Button x:Name="LaunchProfileButton"
                                             Style="{StaticResource SecondaryButton}"
                                             Content="Launch Profile..."
@@ -1333,13 +1375,13 @@
                                         <StackPanel>
                                             <TextBlock Text="Recommended Runners for now" FontSize="18" FontWeight="Bold" Foreground="#F8FAFC"/>
                                             <TextBlock Text="NVIDIA" FontSize="14" FontWeight="SemiBold" Foreground="#F8FAFC" Margin="0,10,0,4"/>
-                                            <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Text="•  Larpcity in CNF"/>
-                                            <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Text="•  Original CNF in CNF"/>
-                                            <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Text="•  Darner"/>
+                                            <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Text="•  Vodka (Inside of Launch page)"/>
+                                            <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Text="•  Larpcity in Larp-CNF"/>
+                                            <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Text="•  Original CNF in Larp-CNF"/>
                                             <TextBlock Text="AMD" FontSize="14" FontWeight="SemiBold" Foreground="#F8FAFC" Margin="0,10,0,4"/>
-                                            <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Text="•  Larp-AMD in CNF"/>
+                                            <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Text="•  Larpcity in Larp-CNF"/>
+                                            <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Text="•  Larp-AMD in Larp-CNF"/>
                                             <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Text="•  ReVIctory"/>
-                                            <TextBlock FontSize="12.5" Foreground="#CBD5E1" TextWrapping="Wrap" Text="•  Larpcity in CNF"/>
                                         </StackPanel>
                                     </Border>
                                     <Border Grid.Row="2" Background="#E0212838" BorderBrush="#2E3A52" BorderThickness="1" CornerRadius="12" Padding="20,16">
@@ -2292,6 +2334,23 @@
                         <Border Background="{DynamicResource Surface.Card}" BorderBrush="{DynamicResource Border.Subtle}" BorderThickness="1" CornerRadius="16" Padding="20,16" Margin="0,0,0,16">
                             <Expander Style="{StaticResource CardExpanderStyle}" IsExpanded="False">
                                 <Expander.Header>
+                                    <TextBlock Text="Vodka Save folder" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Text.Primary}"/>
+                                </Expander.Header>
+                                <StackPanel>
+                                    <TextBlock Text="Found automatically: %LOCALAPPDATA%\larp\data\&lt;TITLE_ID&gt;\saves. The title ID is different on every computer, so the launcher looks it up for you. The folder cannot be changed here."
+                                               FontSize="12" Foreground="{DynamicResource Text.Secondary}" TextWrapping="Wrap" Margin="0,4,0,10"/>
+                                    <TextBox x:Name="SaveVodkaPathBox" FlowDirection="LeftToRight" IsReadOnly="True" Style="{StaticResource ModernTextBox}" FontFamily="Consolas" FontSize="12.5" Margin="0,0,0,10"/>
+                                    <WrapPanel Margin="0,0,0,8">
+                                        <Button x:Name="SaveVodkaOpenButton" Style="{StaticResource PatriotBlueButton}" Content="Open save folder" Margin="0,0,10,0" Click="SaveVodkaOpen_Click"/>
+                                        <Button Style="{StaticResource SecondaryButton}" Content="Refresh" Click="SaveVodkaRefresh_Click"/>
+                                    </WrapPanel>
+                                    <TextBlock x:Name="SaveVodkaInfoText" FontSize="12" Foreground="{DynamicResource Text.Secondary}" TextWrapping="Wrap" Visibility="Collapsed"/>
+                                </StackPanel>
+                            </Expander>
+                        </Border>
+                        <Border Background="{DynamicResource Surface.Card}" BorderBrush="{DynamicResource Border.Subtle}" BorderThickness="1" CornerRadius="16" Padding="20,16" Margin="0,0,0,16">
+                            <Expander Style="{StaticResource CardExpanderStyle}" IsExpanded="False">
+                                <Expander.Header>
                                     <TextBlock Text="Original CNF save folder" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource Text.Primary}"/>
                                 </Expander.Header>
                                 <StackPanel>
@@ -2471,6 +2530,8 @@
                             <StackPanel>
                                 <TextBlock Text="World Smith Trainer VI" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
                                 <TextBlock Text="Installs worldsmith.dll into the runners you choose: Darner, VIctory Based Runners, Community CNF-Larp and Larp-AMD. Original CNF is not included."
+                                           FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                <TextBlock Text="For Darner, enable mods when asked during install. You can also change Load mods under Game Settings → Other settings → Tools. Restart the game, then press F8."
                                            FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,0"/>
                                 <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
                                     <Button x:Name="WorldSmithInstallButton" Style="{StaticResource PatriotBlueButton}" Content="Install ▾" Margin="0,0,10,0" Click="WorldSmithInstallMenu_Click"/>
