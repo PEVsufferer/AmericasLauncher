@@ -58,7 +58,8 @@ public partial class MainWindow : Window
         CnfCommunityFolderOverride = _config.CnfCommunityFolder;
         CnfAmdFolderOverride = _config.CnfAmdFolder;
         FoxHoundFolderOverride = _config.FoxHoundFolder;
-        _profiles = ConfigService.LoadProfiles(_config.EnableUserRunnerRegistry);
+        _profiles = ConfigService.LoadProfiles(_config.EnableUserRunnerRegistry,
+            error => Loaded += (_, _) => ShowCustomRunnersError(error));
         foreach (var id in CustomIds)
         {
             var customProfile = _profiles.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));

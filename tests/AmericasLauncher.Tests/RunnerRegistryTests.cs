@@ -83,4 +83,56 @@ public sealed class RunnerRegistryTests : IDisposable
         var afterRemove = RunnerRegistryService.LoadProfiles(builtIn, userPath, includeUserRunners: true);
         Assert.Single(afterRemove);
     }
+
+    [Theory]
+    [InlineData("{\"schemaVersion\":2,\"runners\":[{\"id\":\"keep-me\",")]   // truncated
+    [InlineData("not json")]
+    [InlineData("")]
+    [InlineData("{\"runnrs\":[{\"id\":\"keep-me\"}]}")]                        // valid JSON, not a runner list
+    [InlineData("[{\"id\":\"keep-me\"},{\"name\":\"entry without an id\"}]")]    // an entry that a save would drop
+    public void AddOrUpdateUserRunner_Does_Not_Overwrite_Malformed_Data(string malformed)
+    {
+        Directory.CreateDirectory(_tempDir);
+        var userPath = Path.Combine(_tempDir, "custom-runners.json");
+        File.WriteAllText(userPath, malformed);
+        var added = RunnerRegistryService.CreateFromRepoUrl("New", "https://github.com/a/b", id: "new");
+
+        var error = Assert.Throws<InvalidDataException>(() => RunnerRegistryService.AddOrUpdateUserRunner(userPath, added));
+
+        var backup = Assert.Single(Directory.GetFiles(_tempDir, "custom-runners.json.corrupt.*.bak"));
+        Assert.Equal(malformed, File.ReadAllText(backup));
+        Assert.Contains(backup, error.Message);
+        Assert.False(File.Exists(userPath));
+    }
+
+    [Fact]
+    public void AddOrUpdateUserRunner_Leaves_An_Unreadable_File_Untouched()
+    {
+        Directory.CreateDirectory(_tempDir);
+        var userPath = Path.Combine(_tempDir, "custom-runners.json");
+        const string original = """[{"id":"keep-me"}]""";
+        File.WriteAllText(userPath, original);
+        var added = RunnerRegistryService.CreateFromRepoUrl("New", "https://github.com/a/b", id: "new");
+
+        using (new FileStream(userPath, FileMode.Open, FileAccess.Read, FileShare.None))
+            Assert.Throws<IOException>(() => RunnerRegistryService.AddOrUpdateUserRunner(userPath, added));
+
+        Assert.Equal(original, File.ReadAllText(userPath));
+    }
+
+    [Fact]
+    public void LoadProfiles_Keeps_BuiltIns_And_Reports_A_Malformed_User_File()
+    {
+        Directory.CreateDirectory(_tempDir);
+        var builtIn = Path.Combine(_tempDir, "runners.json");
+        var userPath = Path.Combine(_tempDir, "custom-runners.json");
+        File.WriteAllText(builtIn, """[{"id":"sandbar","name":"SandBar"}]""");
+        File.WriteAllText(userPath, "{ truncated");
+        var errors = new List<string>();
+
+        var profiles = RunnerRegistryService.LoadProfiles(builtIn, userPath, reportError: errors.Add);
+
+        Assert.Equal("sandbar", Assert.Single(profiles).Id);
+        Assert.Contains(".corrupt.", Assert.Single(errors));
+    }
 }

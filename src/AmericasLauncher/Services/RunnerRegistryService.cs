@@ -33,23 +33,34 @@ public static partial class RunnerRegistryService
         ("larp-amd-custom", "Larp-AMD (Custom)", "https://github.com/iceboerg00/larp-amd", RunnerDeliveryKind.GitHubReleaseZip, "Prebuilt AMD CNF-Larp fork.")
     ];
 
-    public static List<RunnerProfile> LoadProfiles(string builtInPath, string? userRunnersPath = null, bool includeUserRunners = true)
+    public static List<RunnerProfile> LoadProfiles(string builtInPath, string? userRunnersPath = null, bool includeUserRunners = true, Action<string>? reportError = null)
     {
         var profiles = File.Exists(builtInPath)
             ? ParseManifestJson(File.ReadAllText(builtInPath))
             : new List<RunnerProfile>();
 
-        if (includeUserRunners) AddUserRunners(profiles, userRunnersPath);
+        if (includeUserRunners) AddUserRunners(profiles, userRunnersPath, reportError);
         return profiles;
     }
 
-    /// <summary>Appends the user's runners, skipping invalid ids and ids that are already taken.</summary>
-    public static void AddUserRunners(List<RunnerProfile> profiles, string? userRunnersPath)
+    /// <summary>
+    /// Appends the user's runners, skipping invalid ids and ids that are already taken. A user file that cannot be
+    /// loaded goes to <paramref name="reportError"/> and adds nothing, so the launcher still starts.
+    /// </summary>
+    public static void AddUserRunners(List<RunnerProfile> profiles, string? userRunnersPath, Action<string>? reportError = null)
     {
-        if (string.IsNullOrWhiteSpace(userRunnersPath) || !File.Exists(userRunnersPath)) return;
+        if (string.IsNullOrWhiteSpace(userRunnersPath)) return;
+
+        List<RunnerProfile> users;
+        try { users = LoadUserRunners(userRunnersPath); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            reportError?.Invoke(ex.Message);
+            return;
+        }
 
         var seen = new HashSet<string>(profiles.Select(p => p.Id), StringComparer.OrdinalIgnoreCase);
-        foreach (var user in LoadUserRunners(userRunnersPath))
+        foreach (var user in users)
         {
             if (!ValidateRunnerId(user.Id) || !seen.Add(user.Id)) continue;
             user.IsUserDefined = true;
@@ -58,22 +69,39 @@ public static partial class RunnerRegistryService
         }
     }
 
+    /// <summary>
+    /// The user's runners; empty when there is no file. Never returns empty for a file it cannot load, because the
+    /// next save would overwrite it: an unreadable file throws and stays put, a malformed one is renamed first.
+    /// </summary>
+    /// <exception cref="InvalidDataException">The file was malformed and is now a .corrupt.*.bak file.</exception>
     public static List<RunnerProfile> LoadUserRunners(string userRunnersPath)
     {
         if (!File.Exists(userRunnersPath)) return new List<RunnerProfile>();
+        var json = File.ReadAllText(userRunnersPath);
         try
         {
-            var list = ParseManifestJson(File.ReadAllText(userRunnersPath));
-            foreach (var p in list)
+            var list = ParseManifestJson(json);
+
+            // ParseManifestJson skips what it does not understand; here a skipped entry would be lost on save.
+            using var doc = JsonDocument.Parse(json, new JsonDocumentOptions
             {
-                p.IsUserDefined = true;
-                p.Normalize();
-            }
+                AllowTrailingCommas = true,
+                CommentHandling = JsonCommentHandling.Skip
+            });
+            var array = doc.RootElement;
+            if (array.ValueKind == JsonValueKind.Object && array.TryGetProperty("runners", out var runners))
+                array = runners;
+            if (array.ValueKind != JsonValueKind.Array || array.GetArrayLength() != list.Count)
+                throw new InvalidDataException("not a runner list, or an entry has no id");
+
+            foreach (var p in list) p.IsUserDefined = true;
             return list;
         }
-        catch
+        catch (Exception ex) when (ex is JsonException or InvalidDataException or InvalidOperationException)
         {
-            return new List<RunnerProfile>();
+            var backup = $"{userRunnersPath}.corrupt.{DateTime.UtcNow:yyyyMMdd-HHmmssfff}.bak";
+            File.Move(userRunnersPath, backup);
+            throw new InvalidDataException($"Your custom runner list is damaged and was kept as {backup}\n\n{ex.Message}", ex);
         }
     }
 

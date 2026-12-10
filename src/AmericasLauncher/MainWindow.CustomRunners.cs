@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-2.0-only
+using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using AmericasLauncher.Models;
@@ -28,7 +29,7 @@ public partial class MainWindow
     private void ReloadRunnerListsKeepingSelection(string? preferredId = null)
     {
         var currentId = preferredId ?? Selected?.Id ?? _config.SelectedRunnerId;
-        var loaded = ConfigService.LoadProfiles(_config.EnableUserRunnerRegistry);
+        var loaded = ConfigService.LoadProfiles(_config.EnableUserRunnerRegistry, ShowCustomRunnersError);
 
         _profiles.Clear();
         _profiles.AddRange(loaded);
@@ -139,7 +140,17 @@ public partial class MainWindow
                 "Custom Runners", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes)
             return;
 
-        if (RunnerRegistryService.RemoveUserRunner(RunnerRegistryService.UserRunnersFilePath, profile.Id))
-            ReloadRunnerListsKeepingSelection();
+        try
+        {
+            RunnerRegistryService.RemoveUserRunner(RunnerRegistryService.UserRunnersFilePath, profile.Id);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException)
+        {
+            ShowCustomRunnersError(ex.Message);
+        }
+        ReloadRunnerListsKeepingSelection();
     }
+
+    private static void ShowCustomRunnersError(string message) =>
+        LocBox.Show(message, "Custom Runners", MessageBoxButton.OK, MessageBoxImage.Warning);
 }

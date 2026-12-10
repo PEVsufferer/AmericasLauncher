@@ -39,10 +39,10 @@ public sealed class ConfigService
     /// broken, the copy built into the exe is used and written back, so the launcher still starts (and repairs itself).
     /// The user's own runners from custom-runners.json are added after it.
     /// </summary>
-    public static List<RunnerProfile> LoadProfiles(bool includeUserRunners = true)
+    public static List<RunnerProfile> LoadProfiles(bool includeUserRunners = true, Action<string>? reportError = null)
     {
         var profiles = LoadBuiltInProfiles();
-        if (includeUserRunners) RunnerRegistryService.AddUserRunners(profiles, RunnerRegistryService.UserRunnersFilePath);
+        if (includeUserRunners) RunnerRegistryService.AddUserRunners(profiles, RunnerRegistryService.UserRunnersFilePath, reportError);
         return profiles;
     }
 
