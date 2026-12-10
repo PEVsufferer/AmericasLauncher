@@ -1439,5 +1439,9 @@ Unsaved binding discarded. ||| تم تجاهل التعيين غير المحف�
 Press a key or mouse button. Esc cancels. ||| اضغط زرًا من لوحة المفاتيح أو الفأرة. Esc للإلغاء.
 Press input… ||| اضغط على زر…
 HDR10 output ||| إخراج HDR10
+Additional Custom Runners ||| مشغّلات مخصصة إضافية
+Add Custom Runner... ||| إضافة مشغّل مخصص...
+Launch Profile... ||| ملف التشغيل...
+Configure stream_budget, wave_lanes, Ray Tracing, and console target synced to options.ini / settings.ini. ||| ضبط stream_budget وwave_lanes وتتبّع الأشعة ونوع الكونسول، مع مزامنتها إلى options.ini / settings.ini.
 """;
 }
