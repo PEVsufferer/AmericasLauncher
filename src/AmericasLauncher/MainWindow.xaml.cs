@@ -81,6 +81,7 @@ public partial class MainWindow : Window
         ApplyCustomRunnerNames();
         RunnerService.CustomRunnersRoot = _config.CustomRunnersDir;
         RunnerService.CustomCacheRoot = _config.CustomCacheDir;
+        RunnerService.VodkaRoot = _config.VodkaRoot;
 
         MigrateAddedCustomRunners();
         RebuildLaunchList();   // fills the Launch list and selects the saved runner
@@ -95,6 +96,11 @@ public partial class MainWindow : Window
         Localizer.SetLanguage(_config.Language);
         LanguageBox.SelectedValue = Localizer.Language;
         _languageInit = false;
+
+        // Interface size: a 4K TV at 300% Windows scaling has less room than the default window needs.
+        UiScaleSlider.Value = Math.Clamp(_config.UiScale, 50, 100);
+        ApplyUiScale(UiScaleSlider.Value);
+        Loaded += (_, _) => ClampWindowToScreen();
         Localizer.Apply(this);
         AutoUpdateToggle.Content = _config.AutoUpdate ? "Auto Update: ON" : "Auto Update: OFF";
         DiscordRpcToggle.Content = _config.DiscordRpcEnabled ? "Discord RPC: ON" : "Discord RPC: OFF";
@@ -388,7 +394,8 @@ public partial class MainWindow : Window
                 Path.Combine(localAppData, "revictory"),
                 CnfDefaultFolder,      // CNF (original), incl. the folder after a move
                 CnfCommunityDefaultFolder, // Community CNF-Larp (Larpcity)
-                CnfAmdDefaultFolder        // Larp-AMD
+                CnfAmdDefaultFolder,       // Larp-AMD
+                CnfGimzzyFolder            // Gimzzy
             ];
             if (!string.IsNullOrWhiteSpace(CnfFolderOverride)) dirsToDelete = dirsToDelete.Append(CnfFolderOverride).ToArray();
             if (!string.IsNullOrWhiteSpace(CnfCommunityFolderOverride)) dirsToDelete = dirsToDelete.Append(CnfCommunityFolderOverride).ToArray();
@@ -405,6 +412,7 @@ public partial class MainWindow : Window
             _config.CnfTag = "";
             _config.CnfCommunityTag = "";
             _config.CnfAmdTag = "";
+            _config.CnfGimzzyTag = "";
             CnfFolderOverride = "";
             _config.CnfCommunityFolder = "";
             _config.CnfAmdFolder = "";
@@ -1416,6 +1424,7 @@ public partial class MainWindow : Window
         if (FoxHoundNavButton.IsChecked == true) { UpdateFoxHoundState(); LoadFoxSettings(); }
         ReVIctoryView.Visibility = ReVIctoryNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         CnfView.Visibility = CnfNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (CnfNavButton.IsChecked != true) SetVodkaOnCnf(false);   // leaving the page puts the Launch panel back
         if (CnfNavButton.IsChecked == true && !EnsureCnfShown()) { UpdateCnfState(); LoadCnfSettings(); }
         if (ReVIctoryNavButton.IsChecked == true) UpdateReVIctoryState();
         PortStatusView.Visibility = PortStatusNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -1764,6 +1773,7 @@ public partial class MainWindow : Window
             list.Add(CnfStorageItem(CnfDisplayName(CnfRunner.Original), CnfOriginalFolder));
             list.Add(CnfStorageItem(CnfDisplayName(CnfRunner.Community), CnfCommunityFolder));
             list.Add(CnfStorageItem(CnfDisplayName(CnfRunner.Amd), CnfAmdFolder));
+            list.Add(CnfStorageItem(CnfDisplayName(CnfRunner.Gimzzy), CnfGimzzyFolder));
             list.AddRange(_profiles.Where(p => p.IsCustom && !string.IsNullOrWhiteSpace(p.GitUrl)).Select(StorageItemFor));
             return (cBytes, list);
         });
@@ -1771,6 +1781,12 @@ public partial class MainWindow : Window
         PipelineCacheSizeText.Text = Directory.Exists(cacheDir) ? RunnerService.FormatBytes(cacheBytes) : "0 B";
         DeletePipelineCacheButton.IsEnabled = Directory.Exists(cacheDir);
         PipelineCacheLoadingText.Visibility = Visibility.Collapsed;
+
+        var vodkaCache = VodkaCacheDir();
+        var vodkaCacheBytes = await Task.Run(() => RunnerService.GetDirectorySize(vodkaCache));
+        VodkaCachePathText.Text = vodkaCache;
+        VodkaCacheSizeText.Text = Directory.Exists(vodkaCache) ? RunnerService.FormatBytes(vodkaCacheBytes) : "0 B";
+        DeleteVodkaCacheButton.IsEnabled = Directory.Exists(vodkaCache);
         RunnerStorageList.ItemsSource = items;
         RunnerStorageLoadingText.Visibility = Visibility.Collapsed;
 
@@ -1847,6 +1863,19 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void DeleteVodkaCache_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            await Task.Run(() => RunnerService.DeleteDirectorySafe(VodkaCacheDir()));
+            await RefreshStorageAsync();
+        }
+        catch (Exception ex)
+        {
+            LocBox.Show("Failed to delete Vodka cache: " + ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
     private async void DeletePipelineCache_Click(object sender, RoutedEventArgs e)
     {
         try
@@ -1907,6 +1936,7 @@ public partial class MainWindow : Window
             await Task.Run(() => RunnerService.DeleteDirectorySafe(folder));
             if (folder == CnfCommunityFolder) _config.CnfCommunityTag = "";
             else if (folder == CnfAmdFolder) _config.CnfAmdTag = "";
+            else if (folder == CnfGimzzyFolder) _config.CnfGimzzyTag = "";
             else _config.CnfTag = "";
             _configService.Save(_config);
             await RefreshStorageAsync();
@@ -2103,6 +2133,30 @@ public partial class MainWindow : Window
 
     private bool _languageInit;
 
+    private void UiScale_Changed(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (!IsLoaded || UiScaleSlider == null) return;
+        var pct = Math.Round(e.NewValue / 5) * 5;
+        _config.UiScale = pct;
+        _configService.Save(_config);
+        ApplyUiScale(pct);
+    }
+
+    /// <summary>Scales the whole window content (the layout is measured at the scaled size, so it fills the window).</summary>
+    private void ApplyUiScale(double pct)
+    {
+        if (UiScaleText != null) UiScaleText.Text = $"{pct:0}%";
+        if (RootGrid != null) RootGrid.LayoutTransform = new System.Windows.Media.ScaleTransform(pct / 100, pct / 100);
+    }
+
+    /// <summary>The default 1600x900 window is taller than a 4K TV at 300% (about 1280x720 points): fit it to the work area.</summary>
+    private void ClampWindowToScreen()
+    {
+        var area = SystemParameters.WorkArea;
+        if (Width > area.Width) Width = area.Width;
+        if (Height > area.Height) Height = area.Height;
+    }
+
     private void Language_Changed(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         if (_languageInit || !IsLoaded || LanguageBox.SelectedItem is not System.Windows.Controls.ComboBoxItem { Tag: string language }) return;
@@ -2235,7 +2289,7 @@ public partial class MainWindow : Window
     /// <summary>One line of the Runners card: the runner's name, its address and the page it opens.</summary>
     private sealed record RunnerLink(string Name, string Description, string Url);
 
-    /// <summary>Custom Runners first, then Darner, FoxHound, ReVIctory, CNF, Leila and VIctory - SandBar.</summary>
+    /// <summary>Custom Runners first, then Darner, FoxHound, ReVIctory, CNF and VIctory - SandBar.</summary>
     private List<RunnerLink> BuildRunnerLinks()
     {
         var links = new List<RunnerLink>();
@@ -2250,7 +2304,6 @@ public partial class MainWindow : Window
             ("FoxHound", FoxHoundPage),
             ("ReVIctory", "https://github.com/ReTerryDavis/ReVIctory"),
             ("CNF", CnfPage),
-            ("Leila", "https://github.com/tshadofr/Leila"),
             ("VIctory - SandBar", "https://github.com/SandBar-developer/VIctory-SandBar"),
         })
             links.Add(new RunnerLink(name, url, url));
@@ -2416,7 +2469,6 @@ public partial class MainWindow : Window
         LaunchButton.IsEnabled = !busy && !missingCustom;
         RunnerBox.IsEnabled = !busy;
         Progress.IsIndeterminate = busy;
-        UpdateLeilaButtons();
     }
 
     /// <summary>Switches the Launch button between "Launch Game" and "Stop Game" and locks the rest of the UI.</summary>
@@ -2430,7 +2482,6 @@ public partial class MainWindow : Window
         InstallButton.IsEnabled = !active && !isBroken && !missingCustom;
         RunnerBox.IsEnabled = !active;
         Progress.IsIndeterminate = active;
-        UpdateLeilaButtons();
     }
 
     private void EndLaunch(CancellationTokenSource cts)
@@ -2628,7 +2679,6 @@ public partial class MainWindow : Window
         if (Selected is not { } profile) return;
         if (profile.IsPageRunner) { PageRunnerInstall(profile); return; }   // its page's own Install
         if (!RequireGamePaths()) return;
-        if (IsLeila(profile)) { await LeilaInstallAsync(null, null); return; }   // prebuilt: nothing is built
         if (RunnerService.IsChannelRunner(profile) && !VodkaBuildPending(profile)) return;   // grey Build button: nothing new to build
         SetBusy(true);
         try
@@ -2723,17 +2773,11 @@ public partial class MainWindow : Window
             StopGame();
             return;
         }
+        if (_vodkaMoving) return;   // Vodka's saves and cache are between two folders (Folders page)
 
         if (Selected is not { } profile) return;
         if (profile.IsPageRunner) { PageRunnerPrimary(profile); return; }   // Install or start, by its page's own handlers
         FlushLaunchOptionsSave();
-
-        if (IsLeila(profile))
-        {
-            if (!LeilaInstalled) { Log("Click 'Install last' first."); return; }
-            LaunchLeila(profile);
-            return;
-        }
 
         if (!RunnerInstalled(profile))
         {

@@ -1003,7 +1003,7 @@ Delete winmm.dll from: {0}? Other mods are not touched. ||| winmm.dll uit {0} ve
 Could not install MFG Unlocker: {0} ||| MFG Unlocker installeren mislukt: {0}
 The zip has no MFGUnlocker.dll. ||| De zip bevat geen MFGUnlocker.dll.
 (newest) ||| (nieuwste)
-Select Build(All) ||| Build(All) selecteren
+Select Version (+ Pre-Release) ||| Build(All) selecteren
 Stable Last ||| Stabiel, laatste
 Controller Navigation: ON ||| Controllernavigatie: AAN
 Controller Navigation: OFF ||| Controllernavigatie: UIT
@@ -1148,7 +1148,7 @@ Larpcity (Community) Mods Folder ||| Larpcity (Community)-modsmap
 The mods folder inside the Community CNF-Larp folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| De modsmap binnen de Community CNF-Larp-map. De launcher maakt hem aan als hij ontbreekt. De map kan hier niet worden gewijzigd.
 Larp-AMD Mods Folder ||| Larp-AMD-modsmap
 The mods folder inside the Larp-AMD folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| De modsmap binnen de Larp-AMD-map. De launcher maakt hem aan als hij ontbreekt. De map kan hier niet worden gewijzigd.
-Installs worldsmith.dll into the runners you choose: Darner, VIctory Based Runners, Community CNF-Larp and Larp-AMD. Original CNF is not included. ||| Installeert worldsmith.dll in de runners die je kiest: Darner, op VIctory gebaseerde runners, Community CNF-Larp en Larp-AMD. Originele CNF is niet inbegrepen.
+Installs worldsmith.dll into the runners you choose: Darner, VIctory Based Runners, Vodka, Community CNF-Larp and Larp-AMD. Original CNF is not included. ||| Installeert worldsmith.dll in de runners die je kiest: Darner, op VIctory gebaseerde runners, Vodka, Community CNF-Larp en Larp-AMD. Originele CNF is niet inbegrepen.
 Choose a World Smith Trainer VI version to download: ||| Kies een World Smith Trainer VI-versie om te downloaden:
 Install an older World Smith Trainer VI ||| Een oudere World Smith Trainer VI installeren
 Could not read the World Smith Trainer VI releases: {0} ||| Kon de World Smith Trainer VI-releases niet laden: {0}

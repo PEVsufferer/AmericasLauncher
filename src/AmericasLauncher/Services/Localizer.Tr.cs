@@ -1002,7 +1002,7 @@ Delete MFGUnlocker.dll from: {0}? Other mods are not touched. ||| MFGUnlocker.dl
 Could not install MFG Unlocker: {0} ||| MFG Unlocker kurulamadı: {0}
 The zip has no MFGUnlocker.dll. ||| Zip dosyasında MFGUnlocker.dll yok.
 (newest) ||| (en yeni)
-Select Build(All) ||| Derleme seç (tümü)
+Select Version (+ Pre-Release) ||| Derleme seç (tümü)
 Stable Last ||| Son kararlı
 Controller Navigation: ON ||| Kumanda ile gezinme: AÇIK
 Controller Navigation: OFF ||| Kumanda ile gezinme: KAPALI
@@ -1147,7 +1147,7 @@ Larpcity (Community) Mods Folder ||| Larpcity (Community) mod klasörü
 The mods folder inside the Community CNF-Larp folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| Community CNF-Larp klasörünün içindeki mod klasörü. Eksikse launcher oluşturur. Klasör burada değiştirilemez.
 Larp-AMD Mods Folder ||| Larp-AMD mod klasörü
 The mods folder inside the Larp-AMD folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| Larp-AMD klasörünün içindeki mod klasörü. Eksikse launcher oluşturur. Klasör burada değiştirilemez.
-Installs worldsmith.dll into the runners you choose: Darner, VIctory Based Runners, Community CNF-Larp and Larp-AMD. Original CNF is not included. ||| worldsmith.dll'i seçtiğiniz runner'lara yükler: Darner, VIctory Based Runners, Community CNF-Larp ve Larp-AMD. Original CNF dahil değildir.
+Installs worldsmith.dll into the runners you choose: Darner, VIctory Based Runners, Vodka, Community CNF-Larp and Larp-AMD. Original CNF is not included. ||| worldsmith.dll'i seçtiğiniz runner'lara yükler: Darner, VIctory Based Runners, Vodka, Community CNF-Larp ve Larp-AMD. Original CNF dahil değildir.
 Choose a World Smith Trainer VI version to download: ||| İndirmek için bir World Smith Trainer VI sürümü seçin:
 Install an older World Smith Trainer VI ||| Eski bir World Smith Trainer VI sürümünü kur
 Could not read the World Smith Trainer VI releases: {0} ||| World Smith Trainer VI sürümleri okunamadı: {0}

@@ -1004,7 +1004,7 @@ Delete MFGUnlocker.dll from: {0}? Other mods are not touched. ||| 从 {0} 删除
 Could not install MFG Unlocker: {0} ||| 无法安装 MFG Unlocker：{0}
 The zip has no MFGUnlocker.dll. ||| 压缩包中没有 MFGUnlocker.dll。
 (newest) ||| （最新）
-Select Build(All) ||| 选择版本（全部）
+Select Version (+ Pre-Release) ||| 选择版本（全部）
 Stable Last ||| 最新稳定版
 Controller Navigation: ON ||| 手柄导航：开
 Controller Navigation: OFF ||| 手柄导航：关
@@ -1148,7 +1148,7 @@ Larpcity (Community) Mods Folder ||| Larpcity (Community) 模组文件夹
 The mods folder inside the Community CNF-Larp folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| Community CNF-Larp 文件夹内的模组文件夹。缺失时启动器会自动创建。此处无法更改该文件夹。
 Larp-AMD Mods Folder ||| Larp-AMD 模组文件夹
 The mods folder inside the Larp-AMD folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| Larp-AMD 文件夹内的模组文件夹。缺失时启动器会自动创建。此处无法更改该文件夹。
-Installs worldsmith.dll into the runners you choose: Darner, VIctory Based Runners, Community CNF-Larp and Larp-AMD. Original CNF is not included. ||| 将 worldsmith.dll 安装到您选择的运行器：Darner、VIctory Based Runners、Community CNF-Larp 和 Larp-AMD。不包括 Original CNF。
+Installs worldsmith.dll into the runners you choose: Darner, VIctory Based Runners, Vodka, Community CNF-Larp and Larp-AMD. Original CNF is not included. ||| 将 worldsmith.dll 安装到您选择的运行器：Darner、VIctory Based Runners、Vodka、Community CNF-Larp 和 Larp-AMD。不包括 Original CNF。
 Choose a World Smith Trainer VI version to download: ||| 选择要下载的 World Smith Trainer VI 版本：
 Install an older World Smith Trainer VI ||| 安装旧版 World Smith Trainer VI
 Could not read the World Smith Trainer VI releases: {0} ||| 无法读取 World Smith Trainer VI 发布版本：{0}

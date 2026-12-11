@@ -15,6 +15,15 @@ public sealed class RunnerService
     public static string CustomRunnersRoot { get; set; } = "";
     public static string CustomCacheRoot { get; set; } = "";
 
+    /// <summary>Vodka's folder: the chosen one, or %LOCALAPPDATA%\larp. Its cache is root\cache, its data root\data.</summary>
+    public static string VodkaRoot { get; set; } = "";
+    public static string VodkaRootDirectory => string.IsNullOrWhiteSpace(VodkaRoot)
+        ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "larp")
+        : VodkaRoot;
+
+    /// <summary>Vodka's mods folder: root\mods. Vodka is started with LARP_MODS_DIR set to it (LaunchService).</summary>
+    public static string VodkaModsDirectory => Path.Combine(VodkaRootDirectory, "mods");
+
     public static string EffectiveRunnersRoot =>
         !string.IsNullOrWhiteSpace(CustomRunnersRoot) ? CustomRunnersRoot : Paths.Root;
 
@@ -283,9 +292,13 @@ public sealed class RunnerService
     {
         if (!HasSource(p)) return UpdateStatus.NotInstalled;
         var state = VodkaSource.ReadState(SourceDir(p));
+        if (state.Channel != VodkaSource.Stable) return UpdateStatus.UpToDate;   // Check for updates looks at Stable only
         using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         cts.CancelAfter(TimeSpan.FromSeconds(20));
-        var latest = await VodkaSource.LatestReleaseTagAsync(p.GitUrl, cts.Token);
+        // Select Version compares against the newest release of any kind; a pre-release with nothing newer is "no update".
+        var latest = state.Channel == VodkaSource.Version
+            ? (await VodkaSource.ReleaseTagsAsync(p.GitUrl, cts.Token)).FirstOrDefault()?.Tag
+            : await VodkaSource.LatestReleaseTagAsync(p.GitUrl, cts.Token);
         if (string.IsNullOrEmpty(latest)) return UpdateStatus.UpToDate;   // no release published yet
         var seen = state.Channel == VodkaSource.Stable ? state.Tag : state.StableSeen;
         return string.Equals(seen, latest, StringComparison.OrdinalIgnoreCase)
@@ -298,7 +311,7 @@ public sealed class RunnerService
     /// (main) channel. Nothing is built. Returns true when the source is there and on the chosen commit.
     /// </summary>
     public async Task<bool> UpdateVodkaSourceAsync(
-        RunnerProfile p, string channel, Action<string> log, CancellationToken ct = default)
+        RunnerProfile p, string channel, Action<string> log, CancellationToken ct = default, string? version = null)
     {
         log($"=== {p.Name}: checking git ===");
         foreach (var dependency in p.Dependencies.Where(d =>
@@ -313,7 +326,10 @@ public sealed class RunnerService
         string? latest;
         try
         {
-            latest = await VodkaSource.LatestReleaseTagAsync(p.GitUrl, ct);
+            // Select Version: the newest release of any kind, so a pre-release counts as "newer" too.
+            latest = channel == VodkaSource.Version
+                ? (await VodkaSource.ReleaseTagsAsync(p.GitUrl, ct)).FirstOrDefault()?.Tag
+                : await VodkaSource.LatestReleaseTagAsync(p.GitUrl, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
@@ -332,6 +348,16 @@ public sealed class RunnerService
             tag = latest;
             log($"=== Downloading Vodka release {tag} (Stable) ===");
         }
+        else if (channel == VodkaSource.Version)
+        {
+            if (string.IsNullOrWhiteSpace(version))
+            {
+                log("[!!] No version was selected.");
+                return false;
+            }
+            tag = version;
+            log($"=== Downloading Vodka {tag} (selected version) ===");
+        }
         else
         {
             log("=== Downloading Vodka main (Experimental) ===");
@@ -345,7 +371,7 @@ public sealed class RunnerService
                 log("[!!] git fetch failed.");
                 return false;
             }
-            var target = channel == VodkaSource.Stable ? $"refs/tags/{tag}"
+            var target = channel is VodkaSource.Stable or VodkaSource.Version ? $"refs/tags/{tag}"
                 : string.IsNullOrWhiteSpace(p.Branch) ? "origin/HEAD" : $"origin/{p.Branch}";
             if (await ProcessRunner.RunAsync("git", $"reset --hard {target}", dir, log, ct) != 0)
             {
@@ -357,7 +383,7 @@ public sealed class RunnerService
         {
             if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true);   // leftover from a failed clone
             Directory.CreateDirectory(Path.GetDirectoryName(dir)!);
-            var branch = channel == VodkaSource.Stable ? tag : p.Branch;
+            var branch = channel is VodkaSource.Stable or VodkaSource.Version ? tag : p.Branch;
             var branchArg = string.IsNullOrWhiteSpace(branch) ? "" : $"--branch \"{branch}\" ";
             if (await ProcessRunner.RunAsync("git", $"clone --depth 1 {branchArg}\"{p.GitUrl}\" \"{dir}\"", null, log, ct) != 0)
             {
@@ -377,7 +403,7 @@ public sealed class RunnerService
         var shortAfter = after.Length > 7 ? after[..7] : after;
         log(string.Equals(before, after, StringComparison.OrdinalIgnoreCase)
             ? $"[ok] Vodka source is already at {shortAfter}. Nothing new was downloaded."
-            : $"[ok] Vodka source is at {shortAfter} ({(channel == VodkaSource.Stable ? "Stable " + tag : "Experimental")}). Nothing was built. Click Build.");
+            : $"[ok] Vodka source is at {shortAfter} ({(channel is VodkaSource.Stable or VodkaSource.Version ? "release " + tag : "Experimental")}). Nothing was built. Click Build.");
         return true;
     }
 
@@ -536,7 +562,9 @@ public sealed class RunnerService
             log("[!!] vcvars64.bat was not found and the MSVC / Windows SDK folders could not be used: the build may fail to find link.exe or msvcrt.lib.");
         else if (manualEnv != null)
             log("[..] vcvars64.bat was not found: using the MSVC and Windows SDK folders directly.");
-        var isVodka = p.Id == "vodka";
+        // Vodka and VIctory-Bogdy both compile the same replacement HLSL shaders, which name a variable 'matrix'
+        // (a reserved word in HLSL) and need a dxc that accepts -HV 2021.
+        var isVodka = p.Id is "vodka" or "victory-bogdy";
         if (isVodka) VodkaShaderFix.Apply(dir, log);
         // Vodka's shader build needs a dxc that accepts -HV 2021. Name one for the build (unless DXC is already set).
         string? dxcLine = null;
@@ -575,6 +603,9 @@ public sealed class RunnerService
                 lines.Add("if exist \"%AL_CARGO_BIN%\\rustup.exe\" set \"PATH=%AL_CARGO_BIN%;%PATH%\"");
                 // libmimalloc-sys writes a UTF-8 #include with an absolute Cargo registry path and no BOM.
                 if (isVodka) lines.Add("set \"CL=%CL% /source-charset:utf-8\"");
+                // vcvars64.bat can leave a non-zero ERRORLEVEL behind. A command such as "set" does not reset it, so the
+                // script would report that old error as a failed build. "ver" sets ERRORLEVEL back to 0 first.
+                lines.Add("ver >NUL");
                 lines.Add(command);
                 lines.Add("exit /b %ERRORLEVEL%");
                 await File.WriteAllLinesAsync(buildScript, lines, new System.Text.UTF8Encoding(false), ct);

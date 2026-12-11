@@ -190,36 +190,6 @@
       "notes": "Settings on its own page"
     },
     {
-      "id": "leila",
-      "name": "Leila",
-      "group": "launch",
-      "delivery": "github-release-exe",
-      "gitUrl": "https://github.com/tshadofr/Leila.git",
-      "dependencies": [
-        {
-          "name": "Git",
-          "wingetId": "Git.Git",
-          "check": "command:git"
-        }
-      ],
-      "buildCommands": [],
-      "exe": "leila.exe",
-      "launchArgs": "run \"{gameExe}\" --execute",
-      "release": {
-        "provider": "github",
-        "ownerRepo": "tshadofr/Leila",
-        "assetInclude": [ "leila.exe" ],
-        "verifySha256Digest": true
-      },
-      "launch": {
-        "mode": "exe-args",
-        "exe": "leila.exe",
-        "args": "run \"{gameExe}\" --execute",
-        "consoleStrategy": "none"
-      },
-      "notes": "Prebuilt: Install last or Install old downloads leila.exe. Nothing is built."
-    },
-    {
       "id": "sandbar",
       "name": "VIctory - SandBar",
       "group": "launch",

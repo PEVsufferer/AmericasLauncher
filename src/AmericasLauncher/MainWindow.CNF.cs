@@ -72,11 +72,12 @@ public partial class MainWindow
     {
         CnfRunner.Community => CnfCommunityFolder,
         CnfRunner.Amd => CnfAmdFolder,
+        CnfRunner.Gimzzy => CnfGimzzyFolder,
         _ => string.IsNullOrWhiteSpace(CnfFolderOverride) ? CnfDefaultFolder : CnfFolderOverride,
     };
 
     /// <summary>Which runner the CNF page shows: the original CNF, the Community CNF-Larp or the Larp-AMD.</summary>
-    internal enum CnfRunner { Original, Community, Amd }
+    internal enum CnfRunner { Original, Community, Amd, Gimzzy }
 
     /// <summary>Canonical display name for a CNF runner (used by Discord RPC, Quick Play and storage views).</summary>
     internal static string CnfDisplayName(CnfRunner runner) => runner switch
@@ -84,6 +85,7 @@ public partial class MainWindow
         CnfRunner.Original => "Original CNF",
         CnfRunner.Community => "Larpcity (Community)",
         CnfRunner.Amd => "Larp-AMD",
+        CnfRunner.Gimzzy => "Gimzzy",
         _ => runner.ToString()
     };
 
@@ -108,11 +110,16 @@ public partial class MainWindow
     private static string CnfAmdFolder =>
         string.IsNullOrWhiteSpace(CnfAmdFolderOverride) ? CnfAmdDefaultFolder : CnfAmdFolderOverride;
 
+    /// <summary>Gimzzy has one fixed folder, %LOCALAPPDATA%\gimzzylarp (no folder choice).</summary>
+    internal static string CnfGimzzyFolder =>
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "gimzzylarp");
+
     /// <summary>The default folder of the runner that is shown.</summary>
     private static string CnfActiveDefaultFolder => CnfActive switch
     {
         CnfRunner.Community => CnfCommunityDefaultFolder,
         CnfRunner.Amd => CnfAmdDefaultFolder,
+        CnfRunner.Gimzzy => CnfGimzzyFolder,
         _ => CnfDefaultFolder,
     };
 
@@ -121,6 +128,7 @@ public partial class MainWindow
     {
         CnfRunner.Community => CnfCommunityFolderOverride,
         CnfRunner.Amd => CnfAmdFolderOverride,
+        CnfRunner.Gimzzy => "",
         _ => CnfFolderOverride,
     };
 
@@ -134,12 +142,14 @@ public partial class MainWindow
         {
             CnfRunner.Community => _config.CnfCommunityTag,
             CnfRunner.Amd => _config.CnfAmdTag,
+            CnfRunner.Gimzzy => _config.CnfGimzzyTag,
             _ => _config.CnfTag,
         };
         set
         {
             if (CnfActive == CnfRunner.Community) _config.CnfCommunityTag = value;
             else if (CnfActive == CnfRunner.Amd) _config.CnfAmdTag = value;
+            else if (CnfActive == CnfRunner.Gimzzy) _config.CnfGimzzyTag = value;
             else _config.CnfTag = value;
         }
     }
@@ -151,8 +161,10 @@ public partial class MainWindow
     private bool CnfFilesPresent => CnfFilesPresentIn(CnfFolderPath);
 
     private static bool CnfFilesPresentIn(string folder) => Directory.Exists(folder)
-        && File.Exists(Path.Combine(folder, "bin", "larp.exe"))
-        && (File.Exists(Path.Combine(folder, "series-s.cmd")) || File.Exists(Path.Combine(folder, "series-x.cmd")));
+        && ((File.Exists(Path.Combine(folder, "bin", "larp.exe"))
+            && (File.Exists(Path.Combine(folder, "series-s.cmd")) || File.Exists(Path.Combine(folder, "series-x.cmd"))))
+            // Gimzzy starts with play.cmd and has no series-*.cmd
+            || (File.Exists(Path.Combine(folder, "bin", "launch.ps1")) && File.Exists(Path.Combine(folder, "play.cmd"))));
 
     // Installed means the game files are there. A saved tag or an existing (mods) folder alone does not count: both stay
     // behind after the files are deleted.
@@ -230,15 +242,16 @@ public partial class MainWindow
 
         CnfInstallButton.IsEnabled = !_cnfBusy && !_cnfRunning;
         if (CnfGitHubButton != null) CnfGitHubButton.ToolTip = CnfIsCommunity ? CommunityPageFor(CnfActive) : CnfPage;
-        // Larpcity keeps the same two actions under the names Select Build(All) and Stable Last.
-        CnfInstallOldButton.Content = Localizer.T("Select Build(All)");
+        // Larpcity keeps the same two actions under the names Select Version (+ Pre-Release) and Stable Last.
+        CnfInstallOldButton.Content = Localizer.T("Select Version (+ Pre-Release)");
         CnfInstallLastButton.Content = Localizer.T("Stable Last");
         CnfCheckButton.IsEnabled = !_cnfBusy && !_cnfRunning;
         if (CnfSetDefaultFolderButton != null)
             CnfSetDefaultFolderButton.Visibility = string.IsNullOrWhiteSpace(CnfActiveFolderOverride) ? Visibility.Collapsed : Visibility.Visible;
         if (CnfOriginalWarningText != null) CnfOriginalWarningText.Visibility = CnfActive == CnfRunner.Original ? Visibility.Visible : Visibility.Collapsed;
-        CnfPlaySButton.IsEnabled = installed && !_cnfBusy && !_cnfRunning;
-        CnfPlayXButton.IsEnabled = installed && !_cnfBusy && !_cnfRunning;
+        CnfPlayButton.IsEnabled = installed && !_cnfBusy && !_cnfRunning;
+        ApplyCnfFirstLaunchName();
+        ApplyCnfConsoleThumb(animate: false);
         CnfStopButton.IsEnabled = _cnfRunning;
         UpdateCnfCards(hasUpdate);
         // The error guide is for LarpCity only (the Community runner).
@@ -317,6 +330,49 @@ public partial class MainWindow
 
     private void CnfCardOriginal_Click(object sender, RoutedEventArgs e) => CnfSelectRunner(CnfRunner.Original);
 
+    /// <summary>Vodka is listed on this page (not in Launch). Its panel is the Launch detail, moved here while shown.</summary>
+    private bool _vodkaOnCnf;
+
+    private void CnfCardVodka_Click(object sender, RoutedEventArgs e)
+    {
+        if (_cnfBusy || _cnfRunning)
+        {
+            LocBox.Show("Wait until CNF has finished.", "CNF", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        SetVodkaOnCnf(true);
+    }
+
+    /// <summary>
+    /// Moves the Launch detail panel (banner, actions, log) into the Larp Based Runners page and back. Vodka is in the
+    /// runner list only while it is shown here, so the Launch list stays without it.
+    /// </summary>
+    private void SetVodkaOnCnf(bool on)
+    {
+        if (CnfVodkaHost == null || CnfDetailScroll == null || LaunchView == null || LaunchDetailPanel == null) return;
+        if (on == _vodkaOnCnf) return;
+        _vodkaOnCnf = on;
+        if (on)
+        {
+            LaunchView.Children.Remove(LaunchDetailPanel);
+            CnfVodkaHost.Content = LaunchDetailPanel;
+            CnfVodkaHost.Visibility = Visibility.Visible;
+            CnfDetailScroll.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            CnfVodkaHost.Content = null;
+            CnfVodkaHost.Visibility = Visibility.Collapsed;
+            CnfDetailScroll.Visibility = Visibility.Visible;
+            LaunchView.Children.Add(LaunchDetailPanel);
+            Grid.SetColumn(LaunchDetailPanel, 2);
+        }
+        // Vodka replaces the shown CNF version: none is selected then, so clicking one of them selects it again.
+        if (on) _cnfExpanded = false;
+        RebuildLaunchList(on ? "vodka" : null);
+        UpdateCnfCards();
+    }
+
     private void CnfCardCommunity_Click(object sender, RoutedEventArgs e)
     {
         CnfSelectRunner(CnfRunner.Community);
@@ -327,6 +383,7 @@ public partial class MainWindow
     {
         if (CnfPlatformBox == null) return;
         CnfPlatformBox.Visibility = CnfActive == CnfRunner.Community ? Visibility.Visible : Visibility.Collapsed;
+        ApplyCnfConsoleThumb(animate: false);
         var target = SelectedCommunityPlatform;
         foreach (System.Windows.Controls.ComboBoxItem item in CnfPlatformBox.Items)
         {
@@ -349,6 +406,8 @@ public partial class MainWindow
 
     private void CnfCardAmd_Click(object sender, RoutedEventArgs e) => CnfSelectRunner(CnfRunner.Amd);
 
+    private void CnfCardGimzzy_Click(object sender, RoutedEventArgs e) => CnfSelectRunner(CnfRunner.Gimzzy);
+
     /// <summary>
     /// The version list on the left, styled like the Launch runner list: the shown version is the selected row, and each
     /// row's status tile says whether that version is installed (a check), has a newer release (the shown one, after a check)
@@ -356,10 +415,12 @@ public partial class MainWindow
     /// </summary>
     private void UpdateCnfCards(bool activeHasUpdate = false)
     {
+        if (CnfCardVodka != null) CnfCardVodka.Tag = _vodkaOnCnf ? "Selected" : null;
         var rows = new (CnfRunner Runner, Button Card, Border Tint, TextBlock Icon)[]
         {
             (CnfRunner.Community, CnfCardCommunity, CnfCardCommunityTint, CnfCardCommunityIcon),
             (CnfRunner.Amd, CnfCardAmd, CnfCardAmdTint, CnfCardAmdIcon),
+            (CnfRunner.Gimzzy, CnfCardGimzzy, CnfCardGimzzyTint, CnfCardGimzzyIcon),
             (CnfRunner.Original, CnfCardOriginal, CnfCardOriginalTint, CnfCardOriginalIcon),
         };
         foreach (var (runner, card, tint, icon) in rows)
@@ -384,6 +445,7 @@ public partial class MainWindow
     /// </summary>
     private void ShowCnfRunner(CnfRunner runner, bool clearUpdateUrl = true)
     {
+        SetVodkaOnCnf(false);   // a CNF version replaces Vodka's panel
         CnfActive = runner;
         _cnfExpanded = true;
         _cnfNote = null;
@@ -395,8 +457,9 @@ public partial class MainWindow
         CnfBannerName.Text = Localizer.T(CnfDisplayName(runner));
         CnfHeaderDescription.Text = Localizer.T(runner switch
         {
-            CnfRunner.Community => "Install downloads the nvidia-FULL or amd-FULL release from git.larpcity.xyz/larpcity/larp, then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd.",
+            CnfRunner.Community => "Install downloads the nvidia-FULL or amd-FULL release from github.com/larpcity/larp/releases, then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd.",
             CnfRunner.Amd => "Install downloads the zip release from github.com/iceboerg00/larp-amd, then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd.",
+            CnfRunner.Gimzzy => "Gimzzy - Based from Larp",
             _ => "Install downloads larp.zip, extracts it and then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd.",
         });
         if (_config.CnfSelected != runner.ToString())
@@ -451,7 +514,7 @@ public partial class MainWindow
         var scroller = new ScrollViewer
         {
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            Padding = new Thickness(0, 0, 8, 0), Content = content
+            Padding = new Thickness(0, 0, 8, 0), Content = CnfActive == CnfRunner.Gimzzy ? WithGimzzyResolution(content) : content
         };
         var heading = new TextBlock
         {
@@ -507,6 +570,8 @@ public partial class MainWindow
                 CnfAmdFolderOverride = value;
                 _config.CnfAmdFolder = value;
                 break;
+            case CnfRunner.Gimzzy:
+                break;   // Gimzzy has one fixed folder
             default:
                 CnfFolderOverride = value;
                 _config.CnfFolder = value;
@@ -849,7 +914,7 @@ public partial class MainWindow
         catch (Exception ex)
         {
             _cnfNote = CnfReadError("Could not load the CNF releases", ex,
-                CnfActive == CnfRunner.Amd ? AmdApi : CnfActive == CnfRunner.Community ? CommunityApi : CnfSite);
+                CnfActive == CnfRunner.Amd ? AmdApi : CnfActive == CnfRunner.Gimzzy ? GimzzyApi : CnfActive == CnfRunner.Community ? CommunityApi : CnfSite);
             _cnfUnreachable = IsNetworkError(ex);
         }
         finally
@@ -952,6 +1017,7 @@ public partial class MainWindow
                 await System.Threading.Tasks.Task.Run(() => CnfExtractUpdate(zipPath, dir));
             else
                 await ProcessLaunchHelper.ExtractZipSafeAsync(zipPath, dir, CnfIsKeptFile);
+            if (CnfActive == CnfRunner.Gimzzy) GimzzyRedirectDataFolder(dir);
             CnfActiveTag = tag;
             _configService.Save(_config);
             _cnfLatestTag = tag;
@@ -991,6 +1057,50 @@ public partial class MainWindow
         Process.Start(new ProcessStartInfo("https://larpcity.xyz/wiki/errors.html") { UseShellExecute = true });
 
     private void CnfPlayS_Click(object sender, RoutedEventArgs e) => _ = CnfRunAsync("series-s.cmd");
+
+    /// <summary>Play starts the console the switch shows: Series X when the switch is on X, otherwise Series S.</summary>
+    private void CnfPlay_Click(object sender, RoutedEventArgs e) =>
+        _ = CnfRunAsync(CnfActive == CnfRunner.Gimzzy ? "play.cmd" : CnfSelectedIsX() ? "series-x.cmd" : "series-s.cmd");
+
+    private bool CnfSelectedIsX() => CnfActive == CnfRunner.Gimzzy ? ReadGimzzyChoice().Console == 0 : _config.OneClickCnfConsole == "x";
+
+    private void CnfConsoleS_Click(object sender, RoutedEventArgs e) => SetCnfConsole(isX: false);
+
+    private void CnfConsoleX_Click(object sender, RoutedEventArgs e) => SetCnfConsole(isX: true);
+
+    /// <summary>Saves the chosen console (shared with Quick Play) and slides the thumb to it.</summary>
+    private void SetCnfConsole(bool isX)
+    {
+        if (CnfActive == CnfRunner.Gimzzy)
+        {
+            WriteGimzzyChoice(console: isX ? 0 : 1, size: null);   // Gimzzy reads its start settings from last-choice.txt
+        }
+        else
+        {
+            _config.OneClickCnfConsole = isX ? "x" : "s";
+            try { _configService.Save(_config); } catch { }
+        }
+        ApplyCnfConsoleThumb(animate: true);
+    }
+
+    /// <summary>Moves the thumb under the selected label. The track is 200 px; the thumb is 96 px with 3 px margin on the left.</summary>
+    private void ApplyCnfConsoleThumb(bool animate)
+    {
+        if (CnfConsoleThumbOffset is null) return;
+        double target = CnfSelectedIsX() ? 101 : 0;
+        if (!animate)
+        {
+            // A held animation would override a direct value, so clear it first.
+            CnfConsoleThumbOffset.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
+            CnfConsoleThumbOffset.X = target;
+            return;
+        }
+        var anim = new System.Windows.Media.Animation.DoubleAnimation(target, TimeSpan.FromMilliseconds(180))
+        {
+            EasingFunction = new System.Windows.Media.Animation.QuadraticEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut }
+        };
+        CnfConsoleThumbOffset.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, anim);
+    }
 
     private void CnfPlayX_Click(object sender, RoutedEventArgs e) => _ = CnfRunAsync("series-x.cmd");
 
@@ -1057,6 +1167,7 @@ public partial class MainWindow
             var code = await ProcessRunner.RunInteractiveAsync("powershell.exe", args, CnfFolderPath, Line,
                 send => { _cnfSend = send; }, cts.Token, partial: Partial);
             CnfLog($"configure finished with code {code}.");
+            if (code == 0 && CnfActive == CnfRunner.Gimzzy) await GimzzyChooseCacheAsync();
         }
         catch (OperationCanceledException)
         {

@@ -13,6 +13,7 @@ public sealed class AppConfig
     public string CnfCommunityTag { get; set; } = "";
     public LarpCityHdr? CommunityHdr { get; set; }
     public string CnfAmdTag { get; set; } = "";
+    public string CnfGimzzyTag { get; set; } = "";
     /// <summary>The community fix (larpcity/larp) applied to CNF's larp.exe; empty when none. Cleared when the normal runner is installed.</summary>
     public string CnfFixTag { get; set; } = "";
     /// <summary>The CNF-Larp folder the user chose or moved it to; empty = %LOCALAPPDATA%\CNF-Larp.</summary>
@@ -35,11 +36,7 @@ public sealed class AppConfig
     /// <summary>Darner page: the release tag of the darner.exe that was downloaded.</summary>
     public string NvidiaTag { get; set; } = "";
 
-    /// <summary>Leila page-less runner: the folder its leila.exe was downloaded to.</summary>
-    public string LeilaFolder { get; set; } = "";
 
-    /// <summary>Leila: the release tag of the leila.exe that was downloaded.</summary>
-    public string LeilaTag { get; set; } = "";
 
     /// <summary>Custom Runner id -> the name the user gave it (Launch page, pencil on the card).</summary>
     public Dictionary<string, string> CustomRunnerNames { get; set; } = new();
@@ -76,6 +73,9 @@ public sealed class AppConfig
     /// <summary>Optional GitHub Personal Access Token to raise GitHub API rate limits (5000 req/hr).</summary>
     public string GitHubToken { get; set; } = "";
 
+    /// <summary>Interface size in percent (50 to 100). Smaller fits a 4K TV set to 300% scaling.</summary>
+    public double UiScale { get; set; } = 100;
+
     /// <summary>
     /// On (default): "Update Source" only downloads and "Build" only builds, so new runner code can be checked in between.
     /// Off: one "Install / Update" button downloads and builds a runner.
@@ -85,6 +85,8 @@ public sealed class AppConfig
     public string? PendingUpdateVersion { get; set; }
     public string CustomRunnersDir { get; set; } = "";
     public string CustomCacheDir { get; set; } = "";
+    /// <summary>Vodka's folder (data and cache). Empty = %LOCALAPPDATA%\larp.</summary>
+    public string VodkaRoot { get; set; } = "";
     public string CustomRunnerGitUrl { get; set; } = "";
     public string OneClickCnfConsole { get; set; } = "";
     public string CnfCommunityPlatform { get; set; } = "Windows-Nvidia";

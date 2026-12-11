@@ -44,7 +44,7 @@ public partial class MainWindow
     /// <summary>The runners of the Launch list before favourites are applied: the built-in ones, the page runners, then the added Custom Runners.</summary>
     private IEnumerable<RunnerProfile> LaunchRunnerCandidates()
     {
-        foreach (var p in _profiles.Where(p => !p.IsCustom && !p.IsPageRunner))
+        foreach (var p in _profiles.Where(p => !p.IsCustom && !p.IsPageRunner && (!IsVodka(p) || _vodkaOnCnf)))
             yield return p;
         foreach (var p in PageRunners())
             yield return p;
@@ -100,7 +100,6 @@ public partial class MainWindow
         }
         UpdateLaunchProfileButtonState();
         UpdateRunnerLegendAndButtons(Selected);
-        UpdateLeilaButtons();
         await RefreshVersionAsync();
     }
 
@@ -199,6 +198,10 @@ public partial class MainWindow
         yield return _reVIctoryItem;
     }
 
+    /// <summary>Installed: Darner / FoxHound / ReVIctory by their page's check, every other runner by its own check.</summary>
+    private bool RunnerInstalled(RunnerProfile p) =>
+        p.IsPageRunner ? PageRunnerInstalled(p) : _runners.IsInstalled(p);
+
     private bool PageRunnerInstalled(RunnerProfile p) =>
         IsNvidiaProfile(p) ? NvidiaInstalled : SameId(p.Id, "foxhound") ? FoxHoundInstalled : ReVIctoryInstalled;
 
@@ -241,11 +244,34 @@ public partial class MainWindow
         var review = _config.ReviewBeforeBuild;
         if (Selected is not { IsPageRunner: true } page)
         {
+            // Vodka and VIctory-Bogdy: ApplyActionButtons already set their Install / Build / Runtime buttons.
+            // The generic lines below would overwrite them, so they stop here.
+            if (RunnerService.IsChannelRunner(Selected))
+            {
+                PageRunnerOpenButton.Visibility = Visibility.Collapsed;
+                PageRunnerCheckButton.Visibility = Visibility.Collapsed;
+                PageRunnerReleasesButton.Visibility = Visibility.Collapsed;
+                PageRunnerNoteText.Visibility = Visibility.Collapsed;
+                RunnerGithubButton.Visibility = Visibility.Collapsed;
+                VodkaGithubButton.Visibility = Visibility.Visible;
+                VodkaCheckButton.Visibility = Visibility.Visible;
+                VodkaCheckButton.IsEnabled = true;
+                // Launch needs a built vodka.exe; until then it is the dark dock style, like Update Source.
+                var built = Selected is { } current && _runners.IsInstalled(current);
+                LaunchButton.IsEnabled = built && !Progress.IsIndeterminate;
+                LaunchButton.Style = (Style)FindResource(built ? "PatriotRedButton" : "DockButton");
+                PageRunnerEmptyState.Visibility = Visibility.Collapsed;
+                PlacePageConsoles();
+                SyncActionDock(LaunchActionDock);
+                return;
+            }
+            VodkaCheckButton.Visibility = Visibility.Collapsed;
             UpdateSourceButton.Visibility = review ? Visibility.Visible : Visibility.Collapsed;
             InstallButton.Content = review ? "⚙  Build" : "Install / Update";
             InstallButton.Tag = review ? "\uE90F" : "\uE896";   // wrench for Build, download for Install / Update
             InstallButton.ToolTip = review ? "Build the source that is already downloaded. The source is not updated." : null;
             RunnerGithubButton.Visibility = Visibility.Visible;
+            VodkaGithubButton.Visibility = Visibility.Collapsed;
             PageRunnerOpenButton.Visibility = Visibility.Collapsed;
             PageRunnerCheckButton.Visibility = Visibility.Collapsed;
             PageRunnerReleasesButton.Visibility = Visibility.Collapsed;
@@ -267,6 +293,7 @@ public partial class MainWindow
 
         UpdateSourceButton.Visibility = Visibility.Collapsed;
         RunnerGithubButton.Visibility = Visibility.Collapsed;
+        VodkaGithubButton.Visibility = Visibility.Collapsed;
         PageRunnerOpenButton.Visibility = Visibility.Visible;
         PageRunnerCheckButton.Visibility = installed ? Visibility.Visible : Visibility.Collapsed;
         PageRunnerCheckButton.IsEnabled = idle;
@@ -274,6 +301,7 @@ public partial class MainWindow
         // One status line: its page's own (installed path and release, update checks, downloads), shown live.
         PageRunnerNoteText.Visibility = Visibility.Collapsed;
         // Darner and ReVIctory run inside the launcher: while one runs, the primary button stops it.
+        VodkaCheckButton.Visibility = Visibility.Collapsed;
         var stoppable = running && !SameId(page.Id, "foxhound");
         LaunchButton.Content = stoppable ? "■  Stop Game" : installed ? "▶  Launch Game" : "Install";
         LaunchButton.IsEnabled = idle || stoppable;
@@ -410,6 +438,34 @@ public partial class MainWindow
     }
 
     /// <summary>A dock with none of its buttons showing would be an empty glass box: hide it then.</summary>
+    /// <summary>Vodka / VIctory-Bogdy: checks the release or main against the installed source, and says what it found.</summary>
+    private async void VodkaCheck_Click(object sender, RoutedEventArgs e)
+    {
+        if (Selected is not { } profile || !RunnerService.IsChannelRunner(profile)) return;
+        VodkaCheckButton.IsEnabled = false;
+        try
+        {
+            profile.HealthState = await _runners.CheckHealthAsync(profile);
+            if (VodkaSource.ReadState(RunnerService.SourceDir(profile)).Channel != VodkaSource.Stable)
+            {
+                Log($"{profile.Name}: Check for updates looks at the Stable release only. The installed source is not Stable.");
+                return;
+            }
+            Log(profile.HealthState == RunnerHealthState.UpdateAvailable
+                ? $"{profile.Name}: a newer version is available. Use Install ▾ to update."
+                : $"{profile.Name}: no update.");
+        }
+        catch (Exception ex)
+        {
+            Log("ERROR: " + ex.Message);
+        }
+        finally
+        {
+            VodkaCheckButton.IsEnabled = true;
+            UpdateRunnerLegendAndButtons(profile);
+        }
+    }
+
     private static void SyncActionDock(Border dock)
     {
         var any = dock.Child is Panel panel && panel.Children.OfType<UIElement>().Any(c => c.Visibility == Visibility.Visible);

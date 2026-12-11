@@ -1003,7 +1003,7 @@ Delete MFGUnlocker.dll from: {0}? Other mods are not touched. ||| MFGUnlocker.dl
 Could not install MFG Unlocker: {0} ||| MFG Unlocker konnte nicht installiert werden: {0}
 The zip has no MFGUnlocker.dll. ||| Das ZIP enthält keine MFGUnlocker.dll.
 (newest) ||| (neueste)
-Select Build(All) ||| Build (alle) auswählen
+Select Version (+ Pre-Release) ||| Build (alle) auswählen
 Stable Last ||| Neueste Stabile
 Controller Navigation: ON ||| Controller-Navigation: AN
 Controller Navigation: OFF ||| Controller-Navigation: AUS
@@ -1148,7 +1148,7 @@ Larpcity (Community) Mods Folder ||| Mods-Ordner von Larpcity (Community)
 The mods folder inside the Community CNF-Larp folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| Der Mods-Ordner im Community-CNF-Larp-Ordner. Der Launcher erstellt ihn, falls er fehlt. Der Ordner kann hier nicht geändert werden.
 Larp-AMD Mods Folder ||| Mods-Ordner von Larp-AMD
 The mods folder inside the Larp-AMD folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| Der Mods-Ordner im Larp-AMD-Ordner. Der Launcher erstellt ihn, falls er fehlt. Der Ordner kann hier nicht geändert werden.
-Installs worldsmith.dll into the runners you choose: Darner, VIctory Based Runners, Community CNF-Larp and Larp-AMD. Original CNF is not included. ||| Installiert worldsmith.dll in die gewählten Runner: Darner, Victory-basierte Runner, Community CNF-Larp und Larp-AMD. Original CNF ist nicht enthalten.
+Installs worldsmith.dll into the runners you choose: Darner, VIctory Based Runners, Vodka, Community CNF-Larp and Larp-AMD. Original CNF is not included. ||| Installiert worldsmith.dll in die gewählten Runner: Darner, Victory-basierte Runner, Vodka, Community CNF-Larp und Larp-AMD. Original CNF ist nicht enthalten.
 Choose a World Smith Trainer VI version to download: ||| World-Smith-Trainer-VI-Version zum Herunterladen wählen:
 Install an older World Smith Trainer VI ||| Eine ältere World Smith Trainer VI installieren
 Could not read the World Smith Trainer VI releases: {0} ||| World-Smith-Trainer-VI-Versionen konnten nicht gelesen werden: {0}

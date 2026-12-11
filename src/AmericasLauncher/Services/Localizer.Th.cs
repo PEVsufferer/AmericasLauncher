@@ -685,7 +685,7 @@ Delete MFGUnlocker.dll from: {0}? Other mods are not touched. ||| ลบ MFGUnlo
 Could not install MFG Unlocker: {0} ||| ติดตั้ง MFG Unlocker ไม่ได้: {0}
 The zip has no MFGUnlocker.dll. ||| ไฟล์ zip ไม่มี MFGUnlocker.dll
 (newest) ||| (ล่าสุด)
-Select Build(All) ||| เลือกบิลด์ (ทั้งหมด)
+Select Version (+ Pre-Release) ||| เลือกบิลด์ (ทั้งหมด)
 Stable Last ||| เวอร์ชันเสถียรล่าสุด
 Controller Navigation: ON ||| นำทางด้วยจอย: เปิด
 Controller Navigation: OFF ||| นำทางด้วยจอย: ปิด
@@ -829,7 +829,7 @@ Larpcity (Community) Mods Folder ||| โฟลเดอร์ม็อด Larpci
 The mods folder inside the Community CNF-Larp folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| โฟลเดอร์ม็อดที่อยู่ในโฟลเดอร์ Community CNF-Larp ตัวเปิดจะสร้างให้หากไม่มี ไม่สามารถเปลี่ยนโฟลเดอร์นี้ได้จากที่นี่
 Larp-AMD Mods Folder ||| โฟลเดอร์ม็อด Larp-AMD
 The mods folder inside the Larp-AMD folder. The launcher creates it if it is missing. The folder cannot be changed here. ||| โฟลเดอร์ม็อดที่อยู่ในโฟลเดอร์ Larp-AMD ตัวเปิดจะสร้างให้หากไม่มี ไม่สามารถเปลี่ยนโฟลเดอร์นี้ได้จากที่นี่
-Installs worldsmith.dll into the runners you choose: Darner, VIctory Based Runners, Community CNF-Larp and Larp-AMD. Original CNF is not included. ||| ติดตั้ง worldsmith.dll ลงในรันเนอร์ที่คุณเลือก: Darner, VIctory Based Runners, Community CNF-Larp และ Larp-AMD ไม่รวม Original CNF
+Installs worldsmith.dll into the runners you choose: Darner, VIctory Based Runners, Vodka, Community CNF-Larp and Larp-AMD. Original CNF is not included. ||| ติดตั้ง worldsmith.dll ลงในรันเนอร์ที่คุณเลือก: Darner, VIctory Based Runners, Vodka, Community CNF-Larp และ Larp-AMD ไม่รวม Original CNF
 Choose a World Smith Trainer VI version to download: ||| เลือกเวอร์ชัน World Smith Trainer VI ที่จะดาวน์โหลด:
 Install an older World Smith Trainer VI ||| ติดตั้งเวอร์ชันเก่าของ World Smith Trainer VI
 Could not read the World Smith Trainer VI releases: {0} ||| อ่านรายการเวอร์ชัน World Smith Trainer VI ไม่สำเร็จ: {0}
