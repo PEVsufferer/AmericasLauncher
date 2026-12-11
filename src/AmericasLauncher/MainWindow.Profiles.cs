@@ -11,8 +11,9 @@ public partial class MainWindow
     private void UpdateLaunchProfileButtonState()
     {
         if (LaunchProfileButton == null) return;
-        LaunchProfileButton.Visibility = _config.EnableLaunchProfileSync ? Visibility.Visible : Visibility.Collapsed;
-        LaunchProfileButton.IsEnabled = Selected != null && _config.EnableLaunchProfileSync;
+        // Darner, FoxHound and ReVIctory are started by their own pages, which do not read launch profiles.
+        LaunchProfileButton.Visibility = _config.EnableLaunchProfileSync && Selected is { IsPageRunner: false }
+            ? Visibility.Visible : Visibility.Collapsed;
     }
 
     private void EditLaunchProfile_Click(object sender, RoutedEventArgs e)
@@ -66,7 +67,7 @@ public partial class MainWindow
         {
             Content = Localizer.T("Sync overrides into options.ini / settings.ini before launch"),
             IsChecked = existing.SyncIniBeforeLaunch,
-            Foreground = Hex("#CBD5E1"),
+            Foreground = Themed("Text.Heading"),
             Margin = new Thickness(0, 4, 0, 0)
         };
 

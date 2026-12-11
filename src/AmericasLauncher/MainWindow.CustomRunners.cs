@@ -42,13 +42,8 @@ public partial class MainWindow
         }
         ApplyCustomRunnerNames();
 
-        _launchProfiles.Clear();
-        _launchProfiles.AddRange(_profiles.Where(p => !IsNvidiaProfile(p)));
-
-        RunnerBox.ItemsSource = null;
-        RunnerBox.ItemsSource = _launchProfiles;
-        RunnerBox.SelectedItem = _launchProfiles.FirstOrDefault(p => string.Equals(p.Id, currentId, StringComparison.OrdinalIgnoreCase))
-                                 ?? _launchProfiles.FirstOrDefault();
+        RebuildLaunchList(currentId);
+        _ = OnRunnerSelectionChangedAsync();   // the rebuild is silent
 
         RefreshUserCustomRunnersUi();
         UpdateOneClickState();
@@ -69,14 +64,12 @@ public partial class MainWindow
 
         var nameBox = new TextBox
         {
-            Background = Hex("#131823"), Foreground = Hex("#F8FAFC"), CaretBrush = Hex("#F8FAFC"),
-            BorderBrush = Hex("#2E3A52"), Padding = new Thickness(10, 8, 10, 8), FontSize = 13, MaxLength = 48,
+            Style = (Style)FindResource("ModernTextBox"), MaxLength = 48,
             Margin = new Thickness(0, 0, 0, 10)
         };
         var urlBox = new TextBox
         {
-            Background = Hex("#131823"), Foreground = Hex("#F8FAFC"), CaretBrush = Hex("#F8FAFC"),
-            BorderBrush = Hex("#2E3A52"), Padding = new Thickness(10, 8, 10, 8), FontSize = 13,
+            Style = (Style)FindResource("ModernTextBox"),
             FlowDirection = FlowDirection.LeftToRight, Margin = new Thickness(0, 0, 0, 10)
         };
         var deliveryBox = new ComboBox { Width = 380, Margin = new Thickness(0, 0, 0, 6) };

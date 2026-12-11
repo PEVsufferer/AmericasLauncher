@@ -67,9 +67,9 @@ public sealed class RunnerProfile : INotifyPropertyChanged
     [JsonIgnore]
     public string StatusColor => HealthState switch
     {
-        RunnerHealthState.UpToDate => "#22C55E",        // Green
-        RunnerHealthState.Broken => "#EF4444",          // Red
-        RunnerHealthState.UpdateAvailable => "#EAB308", // Yellow
+        RunnerHealthState.UpToDate => "#4ADE80",        // Green: Color.Success in the theme
+        RunnerHealthState.Broken => "#F87171",          // Red: Color.Danger in the theme
+        RunnerHealthState.UpdateAvailable => "#F0C850", // Yellow: Color.Warning in the theme
         _ => "#0F172A"                                  // Black (Not Installed)
     };
     [JsonPropertyName("id")] public string Id { get; set; } = "";
@@ -90,7 +90,34 @@ public sealed class RunnerProfile : INotifyPropertyChanged
 
     /// <summary>The three Custom Runner slots plus user-registered custom runners.</summary>
     [JsonIgnore]
-    public bool IsCustom => Id.StartsWith("custom", StringComparison.OrdinalIgnoreCase) || IsUserDefined;
+    public bool IsCustom => Id.StartsWith("custom", StringComparison.OrdinalIgnoreCase);
+    /// <summary>Starred on the Launch page (from AppConfig.FavoriteRunnerIds; set when the list is built).</summary>
+    private bool _isFavorite;
+
+    [JsonIgnore]
+    public bool IsFavorite
+    {
+        get => _isFavorite;
+        set
+        {
+            if (_isFavorite == value) return;
+            _isFavorite = value;
+            PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(IsFavorite)));
+        }
+    }
+
+    /// <summary>The "Add Custom Runner" entry at the end of the Launch list: not a runner, never selected.</summary>
+    public const string AddCustomItemId = "__add_custom";
+
+    [JsonIgnore] public bool IsAddItem => Id == AddCustomItemId;
+
+    /// <summary>
+    /// Darner, FoxHound and ReVIctory: listed on the Launch page too, but installed, started and set up by their own
+    /// pages (Launch > Darner / FoxHound / ReVIctory). The generic runner code (git, build, launch) skips them.
+    /// </summary>
+    [JsonIgnore] public bool IsPageRunner => Id.Equals("nvidia", StringComparison.OrdinalIgnoreCase)
+        || Id.Equals("foxhound", StringComparison.OrdinalIgnoreCase)
+        || Id.Equals("revictory", StringComparison.OrdinalIgnoreCase);
 
     [JsonIgnore]
     public bool IsUserDefined { get; set; }

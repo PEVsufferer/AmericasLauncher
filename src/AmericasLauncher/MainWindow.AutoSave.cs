@@ -14,7 +14,11 @@ namespace AmericasLauncher;
 /// </summary>
 public partial class MainWindow
 {
-    private const string AutoSaveListUrl = "https://api.github.com/repos/isaac-btw/AmericasLauncher/contents/saves";
+    // Read a committed manifest from raw.githubusercontent.com instead of listing the directory through
+    // api.github.com. The Contents API has a low unauthenticated rate limit shared by launcher users.
+    // Keep saves/index.json in sync whenever a ZIP is added or removed from saves/.
+    private const string AutoSaveIndexUrl = "https://raw.githubusercontent.com/isaac-btw/AmericasLauncher/main/saves/index.json";
+    private const string AutoSaveRawBaseUrl = "https://raw.githubusercontent.com/isaac-btw/AmericasLauncher/main/saves/";
     private const string AutoSaveDarner = "Darner";
     private const string AutoSaveVictory = "VIctory";
     private const string AutoSaveCnf = "CNF";
@@ -68,9 +72,8 @@ public partial class MainWindow
     private void AutoSaveListBox_SelectionChanged(object sender, System.Windows.Controls.SelectionChangedEventArgs e) => UpdateAutoSaveButtons();
 
     /// <summary>
-    /// Builds the raw download URL with the file name percent-encoded. GitHub's contents API leaves
-    /// sequences like "%20", "%50", "%70" and "%10" unescaped in download_url, which causes 404s for
-    /// save files whose names contain a literal '%'.
+    /// Builds the raw download URL with the file name percent-encoded, including literal '%' characters
+    /// in names such as "%100 Story.zip".
     /// </summary>
     internal static string BuildAutoSaveDownloadUrl(string fileName, string downloadUrl)
     {
@@ -82,23 +85,24 @@ public partial class MainWindow
         return pathPart[..(slashIndex + 1)] + Uri.EscapeDataString(fileName) + queryPart;
     }
 
-    /// <summary>Loads the list of save zips from the GitHub saves folder.</summary>
+    /// <summary>Loads the save list from the repository's static index.</summary>
     private async Task RefreshAutoSaveListAsync()
     {
         if (AutoSaveListBox == null) return;
         AutoSaveInfoText.Text = "Loading saves...";
         try
         {
-            using var resp = await ApiHttp.GetAsync(AutoSaveListUrl);
+            using var resp = await ApiHttp.GetAsync(AutoSaveIndexUrl);
             resp.EnsureSuccessStatusCode();
             using var doc = System.Text.Json.JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
             var list = new List<(string Name, string Url)>();
             foreach (var entry in doc.RootElement.EnumerateArray())
             {
-                var file = JsonText(entry, "name");
-                var url = JsonText(entry, "download_url");
-                if (JsonText(entry, "type") != "file" || url.Length == 0 || !file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
-                list.Add((Path.GetFileNameWithoutExtension(file), BuildAutoSaveDownloadUrl(file, url)));
+                if (entry.ValueKind != System.Text.Json.JsonValueKind.String) continue;
+                var file = entry.GetString() ?? "";
+                // The index contains file names only; reject paths so it cannot point outside saves/.
+                if (file.Length == 0 || Path.GetFileName(file) != file || !file.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)) continue;
+                list.Add((Path.GetFileNameWithoutExtension(file), BuildAutoSaveDownloadUrl(file, AutoSaveRawBaseUrl)));
             }
             _autoSaveSaves = list.OrderBy(s => s.Name, StringComparer.OrdinalIgnoreCase).ToList();
             AutoSaveInfoText.Text = _autoSaveSaves.Count == 0 ? "No saves in the list yet." : "";
@@ -168,14 +172,14 @@ public partial class MainWindow
         }
 
         // 2) Which runner(s) to install the save into.
-        var darnerBox = new CheckBox { Content = "Darner", IsChecked = true, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = System.Windows.Media.Brushes.White };
-        var victoryBox = new CheckBox { Content = "VIctory Based Runners", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = System.Windows.Media.Brushes.White };
+        var darnerBox = new CheckBox { Content = "Darner", IsChecked = true, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = ThemeBrushes.Get("Text.Primary") };
+        var victoryBox = new CheckBox { Content = "VIctory Based Runners", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = ThemeBrushes.Get("Text.Primary") };
         var ok = new Button { Content = "Install", Style = (Style)FindResource("PatriotBlueButton"), Padding = new Thickness(18, 8, 18, 8), IsDefault = true };
         var cancel = new Button { Content = "Cancel", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), IsCancel = true };
-        var cnfBox = new CheckBox { Content = "CNF", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = System.Windows.Media.Brushes.White };
-        var communityBox = new CheckBox { Content = "Community CNF-Larp", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = System.Windows.Media.Brushes.White };
-        var amdBox = new CheckBox { Content = "Larp-AMD", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = System.Windows.Media.Brushes.White };
-        var vodkaBox = new CheckBox { Content = "Vodka", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = System.Windows.Media.Brushes.White };
+        var cnfBox = new CheckBox { Content = "CNF", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = ThemeBrushes.Get("Text.Primary") };
+        var communityBox = new CheckBox { Content = "Community CNF-Larp", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = ThemeBrushes.Get("Text.Primary") };
+        var amdBox = new CheckBox { Content = "Larp-AMD", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = ThemeBrushes.Get("Text.Primary") };
+        var vodkaBox = new CheckBox { Content = "Vodka", IsChecked = false, Margin = new Thickness(0, 0, 0, 8), FontSize = 13, Foreground = ThemeBrushes.Get("Text.Primary") };
         var win = NewDialog("Install save", 460, 430);
         var picked = false;
         ok.Click += (_, _) =>
@@ -191,7 +195,7 @@ public partial class MainWindow
         };
         win.Content = DialogLayout(new UIElement[]
         {
-            Txt("Install \"" + save.Name + "\" into:", 14, "#F8FAFC"),
+            Txt("Install \"" + save.Name + "\" into:", 14, "Text.Heading"),
             darnerBox,
             victoryBox,
             cnfBox,
@@ -282,7 +286,7 @@ public partial class MainWindow
         foreach (var label in labels) Add(label, new List<string> { label });
         if (labels.Count > 1) Add("All (" + string.Join(", ", labels) + ")", new List<string>(labels));
         var close = new Button { Content = "Cancel", Style = (Style)FindResource("SecondaryButton"), Padding = new Thickness(18, 8, 18, 8), IsCancel = true };
-        win.Content = DialogLayout(new UIElement[] { Txt("Which runner's saves do you want to bring back?", 14, "#F8FAFC"), stack }, close);
+        win.Content = DialogLayout(new UIElement[] { Txt("Which runner's saves do you want to bring back?", 14, "Text.Heading"), stack }, close);
         win.ShowDialog();
         return result;
     }

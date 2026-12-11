@@ -187,7 +187,7 @@
         "requiredGameFiles": [ "game_scarlett_master.exe" ],
         "advisoryGameFiles": [ "ttdb_graphics.ttpf" ]
       },
-      "notes": "Has its own page: Launch > Darner"
+      "notes": "Settings on its own page"
     },
     {
       "id": "leila",
@@ -295,10 +295,15 @@
           "name": "Rust (rustup)",
           "wingetId": "Rustlang.Rustup",
           "check": "command:cargo"
+        },
+        {
+          "name": "PowerShell 7",
+          "wingetId": "Microsoft.PowerShell",
+          "check": "command:pwsh"
         }
       ],
       "buildCommands": [
-        "powershell.exe -NoProfile -ExecutionPolicy Bypass -File ./scripts/BUILD_AMD.ps1 -CpuTarget generic"
+        "pwsh -NoProfile -ExecutionPolicy Bypass -File ./scripts/BUILD_AMD.ps1 -CpuTarget generic"
       ],
       "exe": "target\\release\\victory.exe",
       "launchArgs": "run \"{gameExe}\" --execute",

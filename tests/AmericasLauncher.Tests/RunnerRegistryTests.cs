@@ -77,7 +77,7 @@ public sealed class RunnerRegistryTests : IDisposable
 
         var merged = RunnerRegistryService.LoadProfiles(builtIn, userPath, includeUserRunners: true);
         Assert.Equal(2, merged.Count);
-        Assert.Contains(merged, p => p.Id == "minivi" && p.IsUserDefined && p.IsCustom);
+        Assert.Contains(merged, p => p.Id == "minivi" && p.IsUserDefined && !p.IsCustom);
 
         Assert.True(RunnerRegistryService.RemoveUserRunner(userPath, "minivi"));
         var afterRemove = RunnerRegistryService.LoadProfiles(builtIn, userPath, includeUserRunners: true);
